@@ -45,3 +45,9 @@
 - `origin` 遠端尚未建立（`remote_pending`），本輪保留本機 `v002` commit，**未修改 `webApps` 公開清單**。
 - 線上 P2P 雙人悔棋目前仍停用按鈕，待後續實機雙裝置 P2P 測試補齊雙方同意制 `undo_req`/`undo_resp`。
 - 下一步：建立 GitHub `origin` 遠端並推送 `main`（觸發 `.github/workflows/verify.yml`），再由協調者統一批次同步 `webApps` 清單，並視需要將 `go-9x9` UI 單向同步至 `go-9x9-master`。
+
+## 補推與公開上架紀錄（2026-12-26）
+- **GitHub 儲存庫**：[peterkuo/go-9x9](https://github.com/peterkuo/go-9x9)（public，`main`）
+- **正式網址 / Pages**：[https://peterkuo.github.io/go-9x9/](https://peterkuo.github.io/go-9x9/)（`main` / `/` 已啟用）
+- **交付版本**：`v002`（程式提交 `60e510c691cffcf2c7fd59b04ea99063297a197e`，純交接紀錄不升版）
+- **公開目錄佇列**：已投遞進 `webapp-kit` `directory-queue`，待全批補推完成後合批同步至 `webApps`。
