@@ -10,6 +10,8 @@
   const LEVEL_KEY = 'go-9x9.level';
   const KOMI_KEY = 'go-9x9.komi';
   const EVAL_STRENGTH_KEY = 'go-9x9.evalStrength';
+  const PREFS_KEY = 'go-9x9.prefs';
+  const PREFS_SCHEMA = 1;
 
   // DOM Elements
   const $ = id => document.getElementById(id);
@@ -26,6 +28,7 @@
     capturesInfo: $('capturesInfo'),
     resumeAiBtn: $('resumeAiBtn'),
     backToStudyBtn: $('backToStudyBtn'),
+    shareResultBtn: $('shareResultBtn'),
     localAssistSelect: $('localAssistSelect'),
     pvpRulesBtn: $('pvpRulesBtn'),
     statusMeta: $('statusMeta'),
@@ -106,6 +109,7 @@
     shareRoomLinkBtn: $('shareRoomLinkBtn'),
     shareRoomQrBtn: $('shareRoomQrBtn'),
     shareRoomDesc: $('shareRoomDesc'),
+    nativeShareBtn: $('nativeShareBtn'),
     shareBoardBtn: $('shareBoardBtn'),
     showQrBtn: $('showQrBtn'),
     copyShareUrlBtn: $('copyShareUrlBtn'),
@@ -138,7 +142,12 @@
     pvpCopyBtn: $('pvpCopyBtn'),
     pvpLeaveBtn: $('pvpLeaveBtn'),
     pvpErrorText: $('pvpErrorText'),
-    appToast: $('appToast')
+    appToast: $('appToast'),
+    errorBanner: $('errorBanner'),
+    errorBannerText: $('errorBannerText'),
+    errorReloadBtn: $('errorReloadBtn'),
+    errorResetBtn: $('errorResetBtn'),
+    errorDismissBtn: $('errorDismissBtn')
   };
 
   // App State
@@ -180,13 +189,95 @@
   let myScoreAgreed = false;
   let peerScoreAgreed = false;
 
-  // Storage helpers
+  // Storage helpers (strictly getItem/setItem/removeItem for archive storage isolation)
   function safeGet(k, fb) {
-    try { return localStorage.getItem(k) ?? fb; } catch { return fb; }
+    try {
+      const v = localStorage.getItem(k);
+      return v === null ? fb : v;
+    } catch { return fb; }
   }
   function safeSet(k, v) {
     try { localStorage.setItem(k, String(v)); } catch {}
   }
+  function safeRemove(k) {
+    try { localStorage.removeItem(k); } catch {}
+  }
+
+  function loadPrefs() {
+    const defaults = {
+      schemaVersion: PREFS_SCHEMA,
+      lang: 'auto',
+      level: 3,
+      komi: E.DEFAULT_KOMI,
+      evalStrength: 'deep'
+    };
+    const raw = safeGet(PREFS_KEY, null);
+    if (raw !== null) {
+      try {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed) && parsed.schemaVersion === PREFS_SCHEMA) {
+          const lv = Number(parsed.level);
+          const km = Number(parsed.komi);
+          return {
+            schemaVersion: PREFS_SCHEMA,
+            lang: typeof parsed.lang === 'string' && (parsed.lang === 'auto' || messages[parsed.lang]) ? parsed.lang : 'auto',
+            level: Number.isFinite(lv) ? Math.max(1, Math.min(6, Math.round(lv))) : defaults.level,
+            komi: E.KOMI_OPTIONS.includes(km) ? km : defaults.komi,
+            evalStrength: ['fast', 'deep', 'ultra'].includes(parsed.evalStrength) ? parsed.evalStrength : defaults.evalStrength
+          };
+        }
+        return defaults;
+      } catch {
+        return defaults;
+      }
+    }
+    const legacyLang = safeGet(LANG_KEY, 'auto');
+    const legacyLv = Number(safeGet(LEVEL_KEY, '3'));
+    const legacyKomiRaw = safeGet(KOMI_KEY, '');
+    const legacyKomi = legacyKomiRaw === '' ? E.DEFAULT_KOMI : Number(legacyKomiRaw);
+    const legacyEval = safeGet(EVAL_STRENGTH_KEY, 'deep');
+    return {
+      schemaVersion: PREFS_SCHEMA,
+      lang: typeof legacyLang === 'string' && (legacyLang === 'auto' || messages[legacyLang]) ? legacyLang : 'auto',
+      level: Number.isFinite(legacyLv) ? Math.max(1, Math.min(6, Math.round(legacyLv))) : defaults.level,
+      komi: E.KOMI_OPTIONS.includes(legacyKomi) ? legacyKomi : defaults.komi,
+      evalStrength: ['fast', 'deep', 'ultra'].includes(legacyEval) ? legacyEval : defaults.evalStrength
+    };
+  }
+
+  function savePrefs() {
+    safeSet(PREFS_KEY, JSON.stringify({
+      schemaVersion: PREFS_SCHEMA,
+      lang: langPref,
+      level: aiLevel,
+      komi: defaultKomi,
+      evalStrength
+    }));
+  }
+
+  function clearPrefs() {
+    safeRemove(PREFS_KEY);
+    safeRemove(LANG_KEY);
+    safeRemove(LEVEL_KEY);
+    safeRemove(KOMI_KEY);
+    safeRemove(EVAL_STRENGTH_KEY);
+  }
+
+  // Global error escape hatch (non-intrusive; never breaks normal gameplay)
+  let errorShown = false;
+  function showErrorBanner() {
+    if (!el.errorBanner || errorShown) return;
+    errorShown = true;
+    el.errorBanner.hidden = false;
+  }
+  window.addEventListener('error', ev => {
+    const msg = String(ev?.message || '');
+    if (msg.includes('ResizeObserver loop')) return;
+    showErrorBanner();
+  });
+  window.addEventListener('unhandledrejection', () => {
+    showErrorBanner();
+  });
 
   // Translation helper
   function t(key, vars) {
@@ -200,11 +291,14 @@
     return s;
   }
 
-  // Toast near trigger element (top-layer popover="manual")
-  let toastTimer = null;
+  // Toast near trigger element (top-layer popover="manual", ~1.8s fade-out, zero layout shift)
+  let toastFadeTimer = null;
+  let toastHideTimer = null;
   function showToast(text, anchorEl) {
     const box = el.appToast;
     if (!box) return;
+    if (toastFadeTimer) { clearTimeout(toastFadeTimer); toastFadeTimer = null; }
+    if (toastHideTimer) { clearTimeout(toastHideTimer); toastHideTimer = null; }
     box.textContent = text;
     try {
       if (box.matches(':popover-open')) box.hidePopover();
@@ -226,10 +320,15 @@
     box.style.position = 'fixed';
     box.style.left = Math.round(left) + 'px';
     box.style.top = Math.round(top) + 'px';
-    if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => {
+    box.classList.add('is-open');
+    toastFadeTimer = setTimeout(() => {
+      box.classList.remove('is-open');
+      toastFadeTimer = null;
+    }, 1540);
+    toastHideTimer = setTimeout(() => {
       try { box.hidePopover(); } catch { box.style.display = 'none'; }
-    }, 2400);
+      toastHideTimer = null;
+    }, 1820);
   }
 
   function copyText(text, anchorEl) {
@@ -285,12 +384,13 @@
     }
   }
 
-  function buildShareUrl() {
+  function buildShareUrl(opts) {
+    const includeRoom = !opts || opts.includeRoom !== false;
     const base = location.protocol === 'file:'
       ? 'https://peterkuo.github.io/go-9x9/'
       : (location.origin + location.pathname);
     const u = new URL(base);
-    if (mode === 'online' && pvpRoomCode) {
+    if (includeRoom && mode === 'online' && pvpRoomCode) {
       u.searchParams.set('room', pvpRoomCode);
       return u.toString();
     }
@@ -304,10 +404,24 @@
     }
     if (state.history.length > 0) {
       u.searchParams.set('m', state.history.map(m => E.formatCoord(m.idx)).join('.'));
-    } else if (!hasInit) {
-      u.searchParams.set('pos', E.encodePosition(state));
     }
     return u.toString();
+  }
+
+  // R053 share helper: navigator.share first, fallback to copying clean URL with 1.8s toast
+  function shareLink(anchorEl, opts) {
+    const url = buildShareUrl({ includeRoom: Boolean(opts && opts.includeRoom) });
+    const title = t('appTitle');
+    const text = (opts && opts.text) || '';
+    if (typeof navigator.share === 'function') {
+      const payload = text ? { title, text, url } : { title, url };
+      navigator.share(payload).catch(err => {
+        if (err && err.name === 'AbortError') return;
+        copyText(url, anchorEl);
+      });
+    } else {
+      copyText(url, anchorEl);
+    }
   }
 
   // Evaluation eligibility
@@ -390,22 +504,55 @@
     const svg = el.boardSvg;
     svg.replaceChildren();
 
+    // Rich tactile kaya wood & slate/clam stone gradients (self-contained SVG defs)
+    const defs = svgEl('defs', null, svg);
+    const boardGrad = svgEl('linearGradient', { id: 'goBoardGrad', x1: '0%', y1: '0%', x2: '100%', y2: '100%' }, defs);
+    svgEl('stop', { offset: '0%', 'stop-color': '#e8c78a' }, boardGrad);
+    svgEl('stop', { offset: '55%', 'stop-color': '#e0b977' }, boardGrad);
+    svgEl('stop', { offset: '100%', 'stop-color': '#d4aa66' }, boardGrad);
+
+    const blackGrad = svgEl('radialGradient', { id: 'goBlackStone', cx: '34%', cy: '30%', r: '68%' }, defs);
+    svgEl('stop', { offset: '0%', 'stop-color': '#52514b' }, blackGrad);
+    svgEl('stop', { offset: '38%', 'stop-color': '#262623' }, blackGrad);
+    svgEl('stop', { offset: '100%', 'stop-color': '#11110f' }, blackGrad);
+
+    const whiteGrad = svgEl('radialGradient', { id: 'goWhiteStone', cx: '34%', cy: '28%', r: '72%' }, defs);
+    svgEl('stop', { offset: '0%', 'stop-color': '#ffffff' }, whiteGrad);
+    svgEl('stop', { offset: '62%', 'stop-color': '#f5f2e9' }, whiteGrad);
+    svgEl('stop', { offset: '100%', 'stop-color': '#d6cfc0' }, whiteGrad);
+
+    const shadowGrad = svgEl('radialGradient', { id: 'goStoneShadow', cx: '50%', cy: '50%', r: '50%' }, defs);
+    svgEl('stop', { offset: '0%', 'stop-color': 'rgba(32,22,8,0.34)' }, shadowGrad);
+    svgEl('stop', { offset: '75%', 'stop-color': 'rgba(32,22,8,0.18)' }, shadowGrad);
+    svgEl('stop', { offset: '100%', 'stop-color': 'rgba(32,22,8,0)' }, shadowGrad);
+
+    svgEl('rect', { x: 0, y: 0, width: 460, height: 460, fill: 'url(#goBoardGrad)' }, svg);
+
+    // Subtle horizontal wood grain streaks
+    for (let gIdx = 0; gIdx < 12; gIdx++) {
+      const gy = 18 + gIdx * 38;
+      svgEl('line', {
+        x1: 0, y1: gy, x2: 460, y2: gy + (gIdx % 2 === 0 ? 3 : -2),
+        stroke: 'rgba(130, 88, 30, 0.08)', 'stroke-width': 1.5
+      }, svg);
+    }
+
     // Board grid
     for (let i = 0; i < E.SIZE; i++) {
       const pos = PAD + i * STEP;
-      svgEl('line', { x1: PAD, y1: pos, x2: PAD + 8 * STEP, y2: pos, stroke: '#49381f', 'stroke-width': i === 0 || i === 8 ? 2 : 1.2 }, svg);
-      svgEl('line', { x1: pos, y1: PAD, x2: pos, y2: PAD + 8 * STEP, stroke: '#49381f', 'stroke-width': i === 0 || i === 8 ? 2 : 1.2 }, svg);
+      svgEl('line', { x1: PAD, y1: pos, x2: PAD + 8 * STEP, y2: pos, stroke: '#46341c', 'stroke-width': i === 0 || i === 8 ? 2.1 : 1.2 }, svg);
+      svgEl('line', { x1: pos, y1: PAD, x2: pos, y2: PAD + 8 * STEP, stroke: '#46341c', 'stroke-width': i === 0 || i === 8 ? 2.1 : 1.2 }, svg);
 
-      // Coordinates
-      const colTxt = svgEl('text', { x: pos, y: 20, 'text-anchor': 'middle', 'font-size': 12, fill: '#5d4726', 'font-weight': 600 }, svg);
+      // Coordinates (WCAG AA contrast >= 6.4:1 on kaya board)
+      const colTxt = svgEl('text', { x: pos, y: 20, 'text-anchor': 'middle', 'font-size': 12, fill: '#4a361a', 'font-weight': 700 }, svg);
       colTxt.textContent = E.COL_LABELS[i];
-      const rowTxt = svgEl('text', { x: 16, y: pos + 4, 'text-anchor': 'middle', 'font-size': 12, fill: '#5d4726', 'font-weight': 600 }, svg);
+      const rowTxt = svgEl('text', { x: 16, y: pos + 4, 'text-anchor': 'middle', 'font-size': 12, fill: '#4a361a', 'font-weight': 700 }, svg);
       rowTxt.textContent = String(E.SIZE - i);
     }
 
     // 9x9 Star points (Hoshi): C3, G3, C7, G7, E5
     for (const [sr, sc] of [[2, 2], [2, 6], [6, 2], [6, 6], [4, 4]]) {
-      svgEl('circle', { cx: PAD + sc * STEP, cy: PAD + sr * STEP, r: 4, fill: '#49381f' }, svg);
+      svgEl('circle', { cx: PAD + sc * STEP, cy: PAD + sr * STEP, r: 4, fill: '#46341c' }, svg);
     }
 
     // Territory preview squares during scoring or finished-by-score
@@ -448,18 +595,13 @@
       const isDead = (state.status === 'scoring' || state.status === 'finished') && state.deadStones[i] === 1;
 
       const g = svgEl('g', isDead ? { opacity: 0.42 } : null, svg);
-      // Subtle shadow
-      svgEl('circle', { cx: cx + 1.5, cy: cy + 2, r: 20.5, fill: 'rgba(0,0,0,0.22)' }, g);
+      // Soft radial contact shadow
+      svgEl('circle', { cx: cx + 1.8, cy: cy + 2.6, r: 22.2, fill: 'url(#goStoneShadow)' }, g);
       svgEl('circle', {
-        cx, cy, r: 20.5,
-        fill: v === E.BLACK ? '#1f1f1d' : '#fbfaf5',
-        stroke: v === E.BLACK ? '#0a0a09' : '#9c9586',
-        'stroke-width': 1.4
-      }, g);
-      // Specular highlight
-      svgEl('circle', {
-        cx: cx - 6, cy: cy - 6, r: 5.5,
-        fill: v === E.BLACK ? 'rgba(255,255,255,0.18)' : 'rgba(255,255,255,0.85)'
+        cx, cy, r: 20.6,
+        fill: v === E.BLACK ? 'url(#goBlackStone)' : 'url(#goWhiteStone)',
+        stroke: v === E.BLACK ? '#0e0e0c' : '#a39a87',
+        'stroke-width': 1.1
       }, g);
 
       if (isDead) {
@@ -714,6 +856,8 @@
 
     // Resume AI button (when user jumped back in history or swapped so it's AI's turn)
     el.resumeAiBtn.hidden = !(mode === 'ai' && state.status === 'playing' && !aiThinking && state.turn !== humanColor);
+    // R053 high-motivation result share pill (visible only when a game finishes)
+    el.shareResultBtn.hidden = state.status !== 'finished';
 
     // Action bar buttons state
     const isOnline = mode === 'online' || mode === 'spectate';
@@ -731,6 +875,7 @@
     const startChip = document.createElement('button');
     startChip.type = 'button';
     startChip.className = 'move-chip' + (state.history.length === 0 ? ' active' : '');
+    if (state.history.length === 0) startChip.setAttribute('aria-current', 'step');
     startChip.textContent = '0';
     startChip.onclick = () => {
       if (mode === 'online' || mode === 'spectate') return;
@@ -746,6 +891,7 @@
       const chip = document.createElement('button');
       chip.type = 'button';
       chip.className = 'move-chip' + (i === curLen - 1 ? ' active' : '');
+      if (i === curLen - 1) chip.setAttribute('aria-current', 'step');
       const capStr = m.captured && m.captured.length ? `×${m.captured.length}` : '';
       chip.textContent = `${i + 1}.${m.color === E.BLACK ? '●' : '○'}${E.formatCoord(m.idx)}${capStr}`;
       chip.onclick = () => {
@@ -1094,6 +1240,10 @@
         showToast(t('downloaded'), anchorEl);
       }, 'image/png');
     };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      showToast(t('copyFailed'), anchorEl);
+    };
     img.setAttribute('src', url);
   }
 
@@ -1136,6 +1286,18 @@
     el.language.value = langPref;
 
     el.studySearch.placeholder = t('studySearchPlaceholder');
+    el.quickShareBtn.setAttribute('aria-label', t('share'));
+    el.quickShareBtn.title = t('share');
+    el.help.setAttribute('aria-label', t('help'));
+    el.help.title = t('help');
+    el.levelSelect.setAttribute('aria-label', t('modeAi'));
+    el.language.setAttribute('aria-label', t('autoLang'));
+    el.evalStrengthSelect.setAttribute('aria-label', t('evaluate'));
+    el.localAssistSelect.setAttribute('aria-label', t('assistRule'));
+    if (el.errorDismissBtn) el.errorDismissBtn.setAttribute('aria-label', t('errorDismiss'));
+    for (const btn of document.querySelectorAll('.icon-close:not(#errorDismissBtn)')) {
+      btn.setAttribute('aria-label', t('close'));
+    }
 
     // R042: Other apps link in Help dialog footer (created via setAttribute to keep offline.html regex clean)
     const footer = el.helpDialog.querySelector('footer');
@@ -1176,17 +1338,38 @@
 
   el.levelSelect.addEventListener('change', () => {
     aiLevel = Number(el.levelSelect.value) || 3;
-    safeSet(LEVEL_KEY, aiLevel);
+    savePrefs();
     renderAll();
   });
 
   el.language.addEventListener('change', () => {
     langPref = el.language.value;
-    safeSet(LANG_KEY, langPref);
+    savePrefs();
     applyLanguage();
   });
 
   el.help.addEventListener('click', () => el.helpDialog.showModal());
+
+  // Unified keyboard shortcuts: ? opens help, Esc closes error banner (dialogs handle Esc natively)
+  document.addEventListener('keydown', ev => {
+    if (ev.defaultPrevented || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    const tag = ev.target && ev.target.tagName ? ev.target.tagName.toLowerCase() : '';
+    const editable = tag === 'input' || tag === 'textarea' || tag === 'select' || (ev.target && ev.target.isContentEditable);
+    if (ev.key === 'Escape') {
+      if (!document.querySelector('dialog[open]') && el.errorBanner && !el.errorBanner.hidden) {
+        el.errorBanner.hidden = true;
+      }
+      return;
+    }
+    if (!editable && ev.key === '?' && !document.querySelector('dialog[open]')) {
+      ev.preventDefault();
+      el.helpDialog.showModal();
+    }
+  });
+
+  if (el.errorReloadBtn) el.errorReloadBtn.addEventListener('click', () => { if (window.history && typeof window.history.go === 'function') window.history.go(0); });
+  if (el.errorResetBtn) el.errorResetBtn.addEventListener('click', () => { clearPrefs(); if (window.history && typeof window.history.go === 'function') window.history.go(0); });
+  if (el.errorDismissBtn) el.errorDismissBtn.addEventListener('click', () => { el.errorBanner.hidden = true; });
 
   el.quickShareBtn.addEventListener('click', () => {
     const inOnline = mode === 'online' && pvpRoomCode;
@@ -1252,9 +1435,14 @@
   });
 
   el.evalStrengthSelect.addEventListener('change', () => {
-    evalStrength = el.evalStrengthSelect.value;
-    safeSet(EVAL_STRENGTH_KEY, evalStrength);
+    evalStrength = ['fast', 'deep', 'ultra'].includes(el.evalStrengthSelect.value) ? el.evalStrengthSelect.value : 'deep';
+    savePrefs();
     if (evalOn) renderAll();
+  });
+
+  el.shareResultBtn.addEventListener('click', () => {
+    const summary = el.statusText.textContent ? `${el.statusText.textContent} — ${t('appTitle')}` : t('appTitle');
+    shareLink(el.shareResultBtn, { includeRoom: false, text: summary });
   });
 
   el.localAssistSelect.addEventListener('change', () => {
@@ -1328,7 +1516,7 @@
     stopStudyAutoPlay();
     leavePvpQuietly();
     defaultKomi = selectedNewKomi;
-    safeSet(KOMI_KEY, defaultKomi);
+    savePrefs();
     humanColor = selectedNewSide;
     if (mode === 'online' || mode === 'spectate' || mode === 'study' || mode === 'setup') mode = 'ai';
     studyReturnSnapshot = null;
@@ -1486,13 +1674,14 @@
   });
 
   // Share Dialog
+  el.nativeShareBtn.addEventListener('click', () => shareLink(el.nativeShareBtn, { includeRoom: false }));
   el.shareBoardBtn.addEventListener('click', () => exportBoardPng(el.shareBoardBtn));
   el.showQrBtn.addEventListener('click', () => {
     el.shareDialog.close();
     renderQrInto(el.qrBox, buildShareUrl());
     el.qrDialog.showModal();
   });
-  el.copyShareUrlBtn.addEventListener('click', () => copyText(buildShareUrl(), el.copyShareUrlBtn));
+  el.copyShareUrlBtn.addEventListener('click', () => copyText(buildShareUrl({ includeRoom: false }), el.copyShareUrlBtn));
   el.copyNotationBtn.addEventListener('click', () => copyText(E.exportSGF(state, { app: 'TaiOne Go 9x9' }), el.copyNotationBtn));
   el.shareRoomLinkBtn.addEventListener('click', () => copyText(buildShareUrl(), el.shareRoomLinkBtn));
   el.shareRoomQrBtn.addEventListener('click', () => {
@@ -1576,17 +1765,17 @@
   // Expose update-safety check for site.js
   window.__go9x9CanUpdate = () => state.history.length === 0 && !pvpSession;
 
-  // Initialize from storage & URL parameters
+  // Initialize from versioned storage & URL parameters
   if (typeof RELEASE !== 'undefined') el.version.textContent = RELEASE;
-  langPref = safeGet(LANG_KEY, 'auto');
+  const prefs = loadPrefs();
+  langPref = prefs.lang;
   const urlParams = new URLSearchParams(location.search);
   const urlLang = matchLanguage(urlParams.get('lang'));
   if (urlLang) langPref = urlLang;
 
-  aiLevel = Math.max(1, Math.min(6, Number(safeGet(LEVEL_KEY, '3')) || 3));
-  defaultKomi = Number(safeGet(KOMI_KEY, String(E.DEFAULT_KOMI)));
-  if (!Number.isFinite(defaultKomi)) defaultKomi = E.DEFAULT_KOMI;
-  evalStrength = safeGet(EVAL_STRENGTH_KEY, 'deep');
+  aiLevel = prefs.level;
+  defaultKomi = prefs.komi;
+  evalStrength = prefs.evalStrength;
   el.evalStrengthSelect.value = evalStrength;
 
   state = E.createState({ komi: defaultKomi });

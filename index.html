@@ -6,8 +6,13 @@
   <meta name="author" content="TaiOne">
   <meta name="theme-color" content="#f4f1e8">
   <meta name="description" content="9×9 Go — a calm, offline-ready 9x9 Weiqi/Baduk game with Chinese Area Scoring (Komi 7.5), 6-level MCTS+RAVE AI, study &amp; tsumego library, SGF import/export, and online P2P rooms.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="9×9 Go">
+  <meta property="og:description" content="A calm, offline-ready 9×9 Go (Weiqi/Baduk) web app with Chinese Area Scoring (Komi 7.5), 6-level MCTS+RAVE AI, study &amp; tsumego library, SGF import/export, and online P2P rooms.">
   <title>9×9 Go</title>
   <!-- web:head -->
+  <meta property="og:url" content="https://peterkuo.github.io/go-9x9/">
+  <meta property="og:image" content="https://peterkuo.github.io/go-9x9/icons/app-512.png">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/app-192.png">
   <link rel="apple-touch-icon" href="./icons/app-180.png">
@@ -51,6 +56,7 @@
           <span id="capturesInfo" class="captures-pill" dir="ltr"></span>
           <button id="resumeAiBtn" type="button" class="mini-pill" hidden data-text="resumeAiFromHere">▶ Let AI move</button>
           <button id="backToStudyBtn" type="button" class="mini-pill" hidden data-text="backToStudy">↩ Back to study</button>
+          <button id="shareResultBtn" type="button" class="mini-pill subtle-pill" hidden data-text="shareResult">Share result</button>
           <select id="localAssistSelect" class="mini-sel" hidden aria-label="Computer assist">
             <option value="off" data-text="assistOff">Off</option>
             <option value="both" data-text="assistBoth">Both sides</option>
@@ -350,6 +356,10 @@
       <span id="shareRoomDesc" class="export-pair-desc"></span>
     </div>
     <div class="export-grid">
+      <button id="nativeShareBtn" type="button" class="export-card export-card-wide">
+        <strong data-text="shareLink">Share link</strong>
+        <span data-text="shareLinkDesc">Use system share sheet or copy clean link</span>
+      </button>
       <button id="shareBoardBtn" type="button" class="export-card export-card-wide">
         <strong data-text="shareBoard">Share board image + link</strong>
         <span data-text="shareBoardDesc">Export crisp PNG board with position link</span>
@@ -467,5 +477,13 @@
   </dialog>
 
   <div id="appToast" class="app-toast" popover="manual" role="status" aria-live="polite"></div>
+  <div id="errorBanner" class="error-banner" role="alert" aria-live="assertive" hidden>
+    <span id="errorBannerText" data-text="errorNotice">Unexpected error occurred. You can reload or reset settings.</span>
+    <div class="error-banner-actions">
+      <button id="errorReloadBtn" type="button" class="small-btn" data-text="errorReload">Reload</button>
+      <button id="errorResetBtn" type="button" class="small-btn danger-btn" data-text="errorResetReload">Reset &amp; reload</button>
+      <button id="errorDismissBtn" type="button" class="icon-close error-close" aria-label="Dismiss">×</button>
+    </div>
+  </div>
 </body>
 </html>

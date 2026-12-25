@@ -119,6 +119,13 @@ const baseEn = {
   importFail: 'Could not parse SGF or notation. Check the format and try again.',
   shareBoard: 'Share board image + link',
   shareBoardDesc: 'Export crisp PNG board with position link',
+  shareLink: 'Share link',
+  shareLinkDesc: 'Use system share sheet or copy clean link',
+  shareResult: 'Share result',
+  errorNotice: 'Unexpected error occurred. You can reload or reset settings.',
+  errorReload: 'Reload',
+  errorResetReload: 'Reset & reload',
+  errorDismiss: 'Dismiss',
   showQr: 'QR Code',
   showQrDesc: 'Scan to open this exact board',
   qrCaption: 'Scan to open this board on another phone or tablet.',
@@ -295,6 +302,13 @@ const overrides = {
     importFail: '無法解析棋譜或盤面碼，請確認格式後重試。',
     shareBoard: '分享棋盤圖片＋連結',
     shareBoardDesc: '匯出高解析 PNG 棋盤與目前局面網址',
+    shareLink: '分享連結',
+    shareLinkDesc: '優先開啟系統分享，不支援時複製乾淨網址',
+    shareResult: '分享戰果',
+    errorNotice: '發生未預期的錯誤，可重新載入或重設設定後恢復。',
+    errorReload: '重新載入',
+    errorResetReload: '重設設定並重載',
+    errorDismiss: '關閉提示',
     showQr: 'QR Code',
     showQrDesc: '掃碼立即開啟相同局面',
     qrCaption: '用另一支手機或平板掃碼，立即開啟相同盤面。',
@@ -468,6 +482,13 @@ const overrides = {
     importFail: '无法解析棋谱或盘面码，请检查格式后重试。',
     shareBoard: '分享棋盘图片＋链接',
     shareBoardDesc: '导出高清 PNG 棋盘与当前局面网址',
+    shareLink: '分享链接',
+    shareLinkDesc: '优先调用系统分享，不支持时复制干净链接',
+    shareResult: '分享战果',
+    errorNotice: '发生意外错误，可重新加载或重置设置后恢复。',
+    errorReload: '重新加载',
+    errorResetReload: '重置设置并重载',
+    errorDismiss: '关闭提示',
     showQr: '二维码',
     showQrDesc: '扫码立即打开相同局面',
     qrCaption: '用另一部手机或平板扫码，立即打开相同盘面。',
@@ -533,6 +554,8 @@ const overrides = {
     updates: 'ホーム画面版は上の「更新を確認してインストール」を押した時のみ更新されます。',
     downloadHelp: 'このバージョンの単体オフライン HTML を保存します（Ctrl+S / ⌘S）。',
     fixedVersion: 'オフライン単体 HTML 版です。オンラインでも自動更新されません。',
+    shareLink: 'リンクを共有', shareLinkDesc: 'システム共有を開くかURLをコピー', shareResult: '対局結果を共有',
+    errorNotice: '予期しないエラーが発生しました。再読み込みか設定リセットをお試しください。', errorReload: '再読み込み', errorResetReload: '設定をリセットして再読み込み', errorDismiss: '閉じる',
     otherApps: 'TaiOne の他のアプリを見る ↗'
   },
   ko: {
@@ -544,6 +567,8 @@ const overrides = {
     updates: '설치된 앱은 위의 "업데이트 확인 및 설치"를 눌렀을 때만 업데이트됩니다.',
     downloadHelp: '현재 버전의 오프라인 단일 HTML 파일을 저장합니다 (Ctrl+S / ⌘S).',
     fixedVersion: '오프라인 단일 HTML 파일입니다. 온라인에서도 자동 업데이트되지 않습니다.',
+    shareLink: '링크 공유', shareLinkDesc: '시스템 공유 창을 열거나 링크 복사', shareResult: '결과 공유',
+    errorNotice: '예기치 않은 오류가 발생했습니다. 새로고침하거나 설정을 초기화하세요.', errorReload: '새로고침', errorResetReload: '설정 초기화 및 새로고침', errorDismiss: '닫기',
     otherApps: 'TaiOne의 다른 앱 보기 ↗'
   },
   es: {
@@ -553,6 +578,8 @@ const overrides = {
     updates: 'Las actualizaciones solo se instalan al pulsar "Buscar e instalar actualizaciones".',
     downloadHelp: 'Guarda una copia HTML sin conexión de esta versión (Ctrl+S / ⌘S).',
     fixedVersion: 'Copia HTML independiente sin conexión. Fija en esta versión.',
+    shareLink: 'Compartir enlace', shareLinkDesc: 'Abrir menú del sistema o copiar URL limpia', shareResult: 'Compartir resultado',
+    errorNotice: 'Ocurrió un error inesperado. Puedes recargar o restablecer los ajustes.', errorReload: 'Recargar', errorResetReload: 'Restablecer y recargar', errorDismiss: 'Cerrar',
     otherApps: 'Ver más apps de TaiOne ↗'
   },
   pt: {
@@ -562,6 +589,8 @@ const overrides = {
     updates: 'As atualizações só são instaladas ao tocar em "Verificar e instalar atualizações".',
     downloadHelp: 'Salva uma cópia HTML offline desta versão (Ctrl+S / ⌘S).',
     fixedVersion: 'Cópia HTML offline independente. Fixa nesta versão.',
+    shareLink: 'Compartilhar link', shareLinkDesc: 'Usar menu do sistema ou copiar URL limpa', shareResult: 'Compartilhar resultado',
+    errorNotice: 'Ocorreu um erro inesperado. Recarregue ou redefina as configurações.', errorReload: 'Recarregar', errorResetReload: 'Redefinir e recarregar', errorDismiss: 'Fechar',
     otherApps: 'Ver mais apps de TaiOne ↗'
   },
   fr: {
@@ -571,6 +600,8 @@ const overrides = {
     updates: 'Les mises à jour ne s’installent qu’en cliquant sur « Vérifier et installer les mises à jour ».',
     downloadHelp: 'Enregistre une copie HTML hors ligne autonome (Ctrl+S / ⌘S).',
     fixedVersion: 'Copie HTML autonome hors ligne. Figée à cette version.',
+    shareLink: 'Partager le lien', shareLinkDesc: 'Ouvrir le partage système ou copier l’URL', shareResult: 'Partager le résultat',
+    errorNotice: 'Une erreur inattendue est survenue. Rechargez ou réinitialisez les réglages.', errorReload: 'Recharger', errorResetReload: 'Réinitialiser et recharger', errorDismiss: 'Fermer',
     otherApps: 'Voir d’autres applis de TaiOne ↗'
   },
   de: {
@@ -580,6 +611,8 @@ const overrides = {
     updates: 'Updates werden nur über „Nach Updates suchen und installieren“ installiert.',
     downloadHelp: 'Speichert eine eigenständige Offline-HTML-Kopie dieser Version (Ctrl+S / ⌘S).',
     fixedVersion: 'Eigenständige Offline-HTML-Datei. Fest auf dieser Version.',
+    shareLink: 'Link teilen', shareLinkDesc: 'System-Teilen nutzen oder Link kopieren', shareResult: 'Ergebnis teilen',
+    errorNotice: 'Unerwarteter Fehler. Bitte neu laden oder Einstellungen zurücksetzen.', errorReload: 'Neu laden', errorResetReload: 'Zurücksetzen & neu laden', errorDismiss: 'Schließen',
     otherApps: 'Weitere Apps von TaiOne ansehen ↗'
   },
   it: {
@@ -589,6 +622,8 @@ const overrides = {
     updates: 'Gli aggiornamenti vengono installati solo premendo "Controlla e installa aggiornamenti".',
     downloadHelp: 'Salva una copia HTML offline autonoma di questa versione (Ctrl+S / ⌘S).',
     fixedVersion: 'Copia HTML offline autonoma. Fissa a questa versione.',
+    shareLink: 'Condividi link', shareLinkDesc: 'Usa la condivisione di sistema o copia il link', shareResult: 'Condividi risultato',
+    errorNotice: 'Si è verificato un errore imprevisto. Ricarica o reimposta le impostazioni.', errorReload: 'Ricarica', errorResetReload: 'Reimposta e ricarica', errorDismiss: 'Chiudi',
     otherApps: 'Vedi altre app di TaiOne ↗'
   },
   ru: {
@@ -598,6 +633,8 @@ const overrides = {
     updates: 'Обновления устанавливаются только по кнопке «Проверить и установить обновления».',
     downloadHelp: 'Сохраняет автономную офлайн-копию HTML этой версии (Ctrl+S / ⌘S).',
     fixedVersion: 'Автономный офлайн-файл HTML. Зафиксирован на этой версии.',
+    shareLink: 'Поделиться ссылкой', shareLinkDesc: 'Системное меню или копирование ссылки', shareResult: 'Поделиться результатом',
+    errorNotice: 'Произошла непредвиденная ошибка. Перезагрузите страницу или сбросьте настройки.', errorReload: 'Перезагрузить', errorResetReload: 'Сбросить и перезагрузить', errorDismiss: 'Закрыть',
     otherApps: 'Другие приложения TaiOne ↗'
   },
   tr: {
@@ -607,6 +644,8 @@ const overrides = {
     updates: 'Güncellemeler yalnızca "Güncellemeleri kontrol et ve yükle" düğmesine basıldığında yüklenir.',
     downloadHelp: 'Bu sürümün çevrimdışı tek dosya HTML kopyasını kaydeder (Ctrl+S / ⌘S).',
     fixedVersion: 'Çevrimdışı tek dosya HTML kopyası. Bu sürümde sabittir.',
+    shareLink: 'Bağlantıyı paylaş', shareLinkDesc: 'Sistem paylaşımını kullan veya bağlantıyı kopyala', shareResult: 'Sonucu paylaş',
+    errorNotice: 'Beklenmeyen bir hata oluştu. Yeniden yükleyebilir veya ayarları sıfırlayabilirsiniz.', errorReload: 'Yeniden yükle', errorResetReload: 'Sıfırla ve yeniden yükle', errorDismiss: 'Kapat',
     otherApps: 'TaiOne uygulamalarını gör ↗'
   },
   ar: {
@@ -616,6 +655,8 @@ const overrides = {
     updates: 'يتم تثبيت التحديثات فقط عند الضغط على "التحقق من التحديثات والتثبيت".',
     downloadHelp: 'يحفظ نسخة HTML مستقلة تعمل دون إنترنت (Ctrl+S / ⌘S).',
     fixedVersion: 'نسخة HTML مستقلة دون إنترنت. ثابتة عند هذا الإصدار.',
+    shareLink: 'مشاركة الرابط', shareLinkDesc: 'استخدم قائمة المشاركة أو انسخ الرابط النظيف', shareResult: 'مشاركة النتيجة',
+    errorNotice: 'حدث خطأ غير متوقع. يمكنك إعادة التحميل أو إعادة ضبط الإعدادات.', errorReload: 'إعادة التحميل', errorResetReload: 'إعادة الضبط وإعادة التحميل', errorDismiss: 'إغلاق',
     otherApps: 'عرض تطبيقات TaiOne الأخرى ↗'
   },
   hi: {
@@ -625,6 +666,8 @@ const overrides = {
     updates: 'अपडेट केवल ऊपर "अपडेट जांचें और इंस्टॉल करें" दबाने पर ही इंस्टॉल होते हैं।',
     downloadHelp: 'इस संस्करण की ऑफ़लाइन HTML प्रति सहेजता है (Ctrl+S / ⌘S)।',
     fixedVersion: 'यह ऑफ़लाइन एकल-फ़ाइल HTML संस्करण है।',
+    shareLink: 'लिंक साझा करें', shareLinkDesc: 'सिस्टम शेयर खोलें या साफ़ लिंक कॉपी करें', shareResult: 'परिणाम साझा करें',
+    errorNotice: 'अनपेक्षित त्रुटि हुई। आप रीलोड कर सकते हैं या सेटिंग्स रीसेट कर सकते हैं।', errorReload: 'रीलोड करें', errorResetReload: 'रीसेट करें और रीलोड करें', errorDismiss: 'बंद करें',
     otherApps: 'TaiOne के अन्य ऐप देखें ↗'
   },
   bn: {
@@ -634,6 +677,8 @@ const overrides = {
     updates: 'আপডেট শুধুমাত্র "আপডেট পরীক্ষা ও ইনস্টল করুন" বোতামে ক্লিক করলেই ইনস্টল হয়।',
     downloadHelp: 'এই সংস্করণের একটি অফলাইন HTML কপি সংরক্ষণ করে (Ctrl+S / ⌘S)।',
     fixedVersion: 'এটি একটি অফলাইন একক-ফাইল HTML সংস্করণ।',
+    shareLink: 'লিঙ্ক শেয়ার করুন', shareLinkDesc: 'সিস্টেম শেয়ার খুলুন বা পরিষ্কার লিঙ্ক কপি করুন', shareResult: 'ফলাফল শেয়ার করুন',
+    errorNotice: 'অপ্রত্যাশিত ত্রুটি ঘটেছে। আপনি রিলোড বা সেটিংস রিসেট করতে পারেন।', errorReload: 'রিলোড', errorResetReload: 'রিসেট ও রিলোড', errorDismiss: 'বন্ধ করুন',
     otherApps: 'TaiOne-এর আরও অ্যাপ দেখুন ↗'
   },
   id: {
@@ -643,6 +688,8 @@ const overrides = {
     updates: 'Pembaruan hanya dipasang saat Anda menekan "Periksa dan pasang pembaruan".',
     downloadHelp: 'Menyimpan salinan HTML luring mandiri versi ini (Ctrl+S / ⌘S).',
     fixedVersion: 'Salinan HTML luring mandiri. Tetap pada versi ini.',
+    shareLink: 'Bagikan tautan', shareLinkDesc: 'Gunakan menu bagikan sistem atau salin tautan bersih', shareResult: 'Bagikan hasil',
+    errorNotice: 'Terjadi kesalahan tak terduga. Anda dapat memuat ulang atau mereset pengaturan.', errorReload: 'Muat ulang', errorResetReload: 'Reset & muat ulang', errorDismiss: 'Tutup',
     otherApps: 'Lihat aplikasi TaiOne lainnya ↗'
   },
   vi: {
@@ -652,6 +699,8 @@ const overrides = {
     updates: 'Bản cập nhật chỉ được cài đặt khi bạn nhấn "Kiểm tra và cài đặt cập nhật".',
     downloadHelp: 'Lưu bản sao HTML ngoại tuyến độc lập của phiên bản này (Ctrl+S / ⌘S).',
     fixedVersion: 'Bản sao HTML ngoại tuyến độc lập. Cố định ở phiên bản này.',
+    shareLink: 'Chia sẻ liên kết', shareLinkDesc: 'Dùng chia sẻ hệ thống hoặc sao chép liên kết sạch', shareResult: 'Chia sẻ kết quả',
+    errorNotice: 'Đã xảy ra lỗi không mong muốn. Bạn có thể tải lại hoặc đặt lại cài đặt.', errorReload: 'Tải lại', errorResetReload: 'Đặt lại & tải lại', errorDismiss: 'Đóng',
     otherApps: 'Xem thêm ứng dụng của TaiOne ↗'
   },
   th: {
@@ -661,6 +710,8 @@ const overrides = {
     updates: 'การอัปเดตจะติดตั้งเมื่อคุณกด "ตรวจสอบและติดตั้งอัปเดต" เท่านั้น',
     downloadHelp: 'บันทึกไฟล์ HTML ออฟไลน์แบบเดี่ยวของเวอร์ชันนี้ (Ctrl+S / ⌘S)',
     fixedVersion: 'ไฟล์ HTML ออฟไลน์แบบเดี่ยว คงที่ตามเวอร์ชันนี้',
+    shareLink: 'แชร์ลิงก์', shareLinkDesc: 'ใช้เมนูแชร์ของระบบหรือคัดลอกลิงก์สะอาด', shareResult: 'แชร์ผลลัพธ์',
+    errorNotice: 'เกิดข้อผิดพลาดที่ไม่คาดคิด คุณสามารถโหลดใหม่หรือรีเซ็ตการตั้งค่าได้', errorReload: 'โหลดใหม่', errorResetReload: 'รีเซ็ตและโหลดใหม่', errorDismiss: 'ปิด',
     otherApps: 'ดูแอปอื่นของ TaiOne ↗'
   }
 };

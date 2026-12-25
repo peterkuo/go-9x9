@@ -6,6 +6,9 @@
   <meta name="author" content="TaiOne">
   <meta name="theme-color" content="#f4f1e8">
   <meta name="description" content="9×9 Go — a calm, offline-ready 9x9 Weiqi/Baduk game with Chinese Area Scoring (Komi 7.5), 6-level MCTS+RAVE AI, study &amp; tsumego library, SGF import/export, and online P2P rooms.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="9×9 Go">
+  <meta property="og:description" content="A calm, offline-ready 9×9 Go (Weiqi/Baduk) web app with Chinese Area Scoring (Komi 7.5), 6-level MCTS+RAVE AI, study &amp; tsumego library, SGF import/export, and online P2P rooms.">
   <title>9×9 Go</title>
   <meta name="robots" content="noindex">
   <style>
@@ -14,19 +17,27 @@
   --surface: #fbf9f3;
   --surface-2: #ece7da;
   --ink: #2c2a26;
-  --muted: #6e6a61;
+  --muted: #59554d;
   --accent: #38574a;
   --accent-ink: #f7f5ee;
   --danger: #9f352b;
-  --border: #dad4c5;
+  --line: #dad4c5;
+  --border: var(--line);
   --board-bg: #e1bd7f;
   --board-border: #a98142;
-  --board-line: #49381f;
+  --board-line: #46341c;
   --top-gap: 12px;
   --radius: 12px;
+  --tap-min: 44px;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
+
+:focus-visible {
+  outline: 2.5px solid var(--accent);
+  outline-offset: 2px;
+}
+#boardSvg:focus-visible { outline-offset: -3px; }
 
 html, body {
   margin: 0;
@@ -106,33 +117,36 @@ select, button, input, textarea {
 }
 
 .top-controls select {
-  height: 36px;
-  padding: 0 8px;
-  border-radius: 9px;
-  border: 1px solid var(--border);
+  min-height: var(--tap-min);
+  padding: 0 9px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
   background: var(--surface);
   font-size: 0.85rem;
   white-space: nowrap;
   min-width: 0;
+  transition: background-color 140ms ease, border-color 140ms ease;
 }
 
 #levelSelect { min-width: 108px; }
 #language { min-width: 7.4rem; }
 
 .top-controls button {
-  height: 36px;
-  min-width: 36px;
-  padding: 0 9px;
-  border-radius: 9px;
-  border: 1px solid var(--border);
+  min-height: var(--tap-min);
+  min-width: var(--tap-min);
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
   background: var(--surface);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   flex-shrink: 0;
+  transition: background-color 140ms ease, border-color 140ms ease, transform 90ms ease;
 }
-.top-controls button:hover { background: var(--surface-2); }
+.top-controls button:hover { background: var(--surface-2); border-color: #c7bfa9; }
+.top-controls button:active { transform: scale(0.96); }
 
 .status-area {
   display: flex;
@@ -192,21 +206,28 @@ select, button, input, textarea {
 }
 
 .mini-pill, .mini-sel {
-  height: 28px;
-  padding: 0 9px;
+  min-height: var(--tap-min);
+  padding: 0 12px;
   border-radius: 999px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
   background: var(--accent);
   color: var(--accent-ink);
-  font-size: 0.8rem;
+  font-size: 0.82rem;
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 140ms ease, border-color 140ms ease, transform 90ms ease;
 }
+.mini-pill[hidden], .mini-sel[hidden] { display: none; }
+.mini-pill:active { transform: scale(0.97); }
 .subtle-pill, .mini-sel {
   background: var(--surface-2);
   color: var(--ink);
 }
+.subtle-pill:hover { background: #e1dac8; }
 
 .pvp-banner {
   display: flex;
@@ -249,22 +270,27 @@ select, button, input, textarea {
 }
 
 .move-chip {
-  padding: 3px 8px;
-  border-radius: 7px;
+  min-height: 36px;
+  padding: 4px 10px;
+  border-radius: 8px;
   border: 1px solid transparent;
   background: var(--surface-2);
-  font-size: 0.8rem;
+  font-size: 0.81rem;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   cursor: pointer;
   flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  transition: background-color 130ms ease, border-color 130ms ease, color 130ms ease;
 }
+.move-chip:hover:not(.active) { background: #e1dac8; }
 .move-chip.active {
   background: var(--accent);
   color: var(--accent-ink);
   font-weight: 600;
 }
-.move-chip.future { opacity: 0.52; }
+.move-chip.future { opacity: 0.56; }
 
 .board-stage {
   display: flex;
@@ -280,7 +306,7 @@ select, button, input, textarea {
   border-radius: 14px;
   background: var(--board-bg);
   border: 2px solid var(--board-border);
-  box-shadow: 0 6px 20px rgba(56, 42, 20, 0.14);
+  box-shadow: 0 10px 28px rgba(46, 33, 14, 0.18), inset 0 1px 0 rgba(255, 248, 224, 0.45);
   overflow: hidden;
   touch-action: manipulation;
   user-select: none;
@@ -310,11 +336,11 @@ select, button, input, textarea {
 
 .action-bar button, .action-bar select,
 .study-controls button, .setup-actions button {
-  min-height: 44px;
+  min-height: var(--tap-min);
   min-width: 0;
   padding: 6px 8px;
   border-radius: 10px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
   background: var(--surface);
   display: inline-flex;
   align-items: center;
@@ -324,9 +350,13 @@ select, button, input, textarea {
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
+  transition: background-color 140ms ease, border-color 140ms ease, transform 90ms ease;
 }
 .action-bar button:hover:not(:disabled),
-.study-controls button:hover:not(:disabled) { background: var(--surface-2); }
+.study-controls button:hover:not(:disabled) { background: var(--surface-2); border-color: #c7bfa9; }
+.action-bar button:active:not(:disabled),
+.study-controls button:active:not(:disabled),
+.setup-actions button:active:not(:disabled) { transform: scale(0.97); }
 .action-bar button:disabled { opacity: 0.42; cursor: not-allowed; }
 .action-bar button[aria-pressed="true"],
 .study-controls button[aria-pressed="true"],
@@ -358,15 +388,22 @@ select, button, input, textarea {
 .setup-hint, .study-note, .muted { font-size: 0.84rem; color: var(--muted); margin: 0; }
 
 .pill-btn, .small-btn {
-  padding: 6px 11px;
+  min-height: var(--tap-min);
+  padding: 6px 14px;
   border-radius: 999px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
   background: var(--surface-2);
   font-size: 0.84rem;
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 140ms ease, border-color 140ms ease, transform 90ms ease;
 }
+.pill-btn:hover, .small-btn:hover { background: #e1dac8; }
+.pill-btn:active, .small-btn:active { transform: scale(0.97); }
 
 .setup-actions {
   display: grid;
@@ -438,14 +475,21 @@ dialog::backdrop { background: rgba(25, 24, 20, 0.45); }
 }
 .dialog-head h2 { margin: 0; font-size: 1.12rem; }
 .icon-close {
-  width: 34px;
-  height: 34px;
+  width: var(--tap-min);
+  height: var(--tap-min);
   border-radius: 50%;
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
   background: var(--surface-2);
-  font-size: 1.2rem;
+  font-size: 1.25rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
   cursor: pointer;
+  transition: background-color 140ms ease, transform 90ms ease;
 }
+.icon-close:hover { background: #e1dac8; }
+.icon-close:active { transform: scale(0.95); }
 
 #helpDialog h3 { font-size: 0.96rem; margin: 14px 0 6px; }
 #helpDialog p { margin: 0 0 10px; font-size: 0.9rem; }
@@ -453,9 +497,10 @@ dialog::backdrop { background: rgba(25, 24, 20, 0.45); }
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  min-height: var(--tap-min);
   padding: 9px 14px;
   border-radius: 10px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
   background: var(--surface-2);
   color: var(--ink);
   text-decoration: none;
@@ -463,9 +508,64 @@ dialog::backdrop { background: rgba(25, 24, 20, 0.45); }
   font-size: 0.9rem;
   cursor: pointer;
   margin-bottom: 6px;
+  transition: background-color 140ms ease;
 }
+#update:hover, #offline:hover { background: #e1dac8; }
 #update[hidden] { display: none; }
 #updateStatus { display: block; font-size: 0.84rem; color: var(--accent); margin-bottom: 8px; }
+#versions {
+  margin: 12px 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+}
+#versions summary {
+  cursor: pointer;
+  min-height: var(--tap-min);
+  padding: 10px 12px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+}
+#versions[open] summary { border-bottom: 1px solid var(--line); }
+#versions .current-version { padding: 8px 12px 0; font-size: 0.86rem; color: var(--muted); }
+#versions > p { padding: 6px 12px 0; margin: 0 0 6px; font-size: 0.84rem; color: var(--muted); }
+#versions [hidden] { display: none; }
+#pastVersions { list-style: none; padding: 0 12px 8px; margin: 0; }
+#pastVersions li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+}
+#pastVersions li:first-child { border-top: 0; }
+#pastVersions div { display: flex; gap: 8px; font-size: 0.88rem; }
+#pastVersions span { display: flex; gap: 8px; }
+#pastVersions a {
+  min-height: 36px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--accent);
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 0.82rem;
+  display: inline-flex;
+  align-items: center;
+}
+#pastVersions a:active { opacity: 0.72; }
+#allVersions {
+  margin: 4px 12px 12px;
+  min-height: var(--tap-min);
+  padding: 6px 14px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  cursor: pointer;
+}
 #helpDialog footer {
   margin-top: 16px;
   padding-top: 12px;
@@ -481,16 +581,18 @@ dialog::backdrop { background: rgba(25, 24, 20, 0.45); }
 .menu-stack { display: flex; flex-direction: column; gap: 8px; }
 .menu-item {
   text-align: left;
+  min-height: var(--tap-min);
   padding: 11px 13px;
   border-radius: 11px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
   background: var(--bg);
   cursor: pointer;
   display: flex;
   flex-direction: column;
   gap: 2px;
+  transition: background-color 140ms ease, border-color 140ms ease;
 }
-.menu-item:hover { background: var(--surface-2); }
+.menu-item:hover { background: var(--surface-2); border-color: #c7bfa9; }
 .menu-item span { font-size: 0.83rem; color: var(--muted); }
 .danger-menu-item strong { color: var(--danger); }
 
@@ -501,6 +603,13 @@ dialog::backdrop { background: rgba(25, 24, 20, 0.45); }
   justify-content: space-between;
   gap: 10px;
 }
+.pvp-row select {
+  min-height: var(--tap-min);
+  padding: 0 10px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
 .seg-group, .pvp-tabs {
   display: grid;
   grid-auto-flow: column;
@@ -508,16 +617,18 @@ dialog::backdrop { background: rgba(25, 24, 20, 0.45); }
   gap: 6px;
 }
 .seg-btn {
-  min-height: 36px;
+  min-height: var(--tap-min);
   padding: 4px 10px;
-  border-radius: 8px;
-  border: 1px solid var(--border);
+  border-radius: 9px;
+  border: 1px solid var(--line);
   background: var(--bg);
   font-size: 0.86rem;
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
+  transition: background-color 140ms ease, border-color 140ms ease;
 }
+.seg-btn:hover { background: var(--surface-2); }
 
 .export-grid {
   display: grid;
@@ -526,25 +637,34 @@ dialog::backdrop { background: rgba(25, 24, 20, 0.45); }
 }
 .export-card {
   text-align: left;
-  padding: 10px 12px;
+  min-height: var(--tap-min);
+  padding: 11px 13px;
   border-radius: 10px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
   background: var(--bg);
   cursor: pointer;
   display: flex;
   flex-direction: column;
   gap: 2px;
+  transition: background-color 140ms ease, border-color 140ms ease;
 }
-.export-card:hover { background: var(--surface-2); }
+.export-card:hover { background: var(--surface-2); border-color: #c7bfa9; }
 .export-card span { font-size: 0.8rem; color: var(--muted); }
 .export-card-wide { grid-column: 1 / -1; }
+#nativeShareBtn {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
+}
+#nativeShareBtn span { color: rgba(247, 245, 238, 0.88); }
+#nativeShareBtn:hover { background: #2d473c; border-color: #2d473c; }
 
 .io-import-section { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
 .io-textarea {
   width: 100%;
   padding: 8px 10px;
   border-radius: 9px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
   background: var(--bg);
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
   font-size: 0.84rem;
@@ -553,10 +673,10 @@ dialog::backdrop { background: rgba(25, 24, 20, 0.45); }
 
 .study-search {
   width: 100%;
-  height: 38px;
-  padding: 0 11px;
+  height: var(--tap-min);
+  padding: 0 12px;
   border-radius: 9px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
   background: var(--bg);
   margin-bottom: 8px;
 }
@@ -591,10 +711,10 @@ dialog::backdrop { background: rgba(25, 24, 20, 0.45); }
 .pvp-join-row input {
   flex: 1;
   min-width: 0;
-  height: 42px;
+  height: var(--tap-min);
   padding: 0 12px;
   border-radius: 9px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
   background: var(--bg);
   font-size: 1.1rem;
   letter-spacing: 0.12em;
@@ -615,7 +735,7 @@ dialog::backdrop { background: rgba(25, 24, 20, 0.45); }
 .export-pair-btns { display: flex; gap: 8px; }
 .export-pair-btns button {
   flex: 1;
-  min-height: 36px;
+  min-height: var(--tap-min);
   border-radius: 8px;
   border: 1px solid var(--accent);
   background: var(--surface);
@@ -626,16 +746,51 @@ dialog::backdrop { background: rgba(25, 24, 20, 0.45); }
 
 .app-toast {
   margin: 0;
-  padding: 8px 14px;
+  padding: 9px 15px;
   border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.18);
   background: #222825;
   color: #f7f5ee;
   font-size: 0.86rem;
   font-weight: 600;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
   max-width: min(320px, calc(100vw - 24px));
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 220ms ease, transform 220ms ease;
 }
+.app-toast.is-open {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.error-banner {
+  position: fixed;
+  left: 50%;
+  bottom: max(14px, env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  z-index: 9999;
+  width: min(520px, calc(100vw - 24px));
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  border: 1.5px solid var(--danger);
+  box-shadow: 0 12px 32px rgba(25, 24, 20, 0.26);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 0.88rem;
+}
+.error-banner[hidden] { display: none; }
+.error-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.error-close { margin-left: auto; }
 
 /* Desktop 2-column layout (aligned with xiangqi / gomoku) */
 @media (min-width: 860px) {
@@ -669,8 +824,17 @@ dialog::backdrop { background: rgba(25, 24, 20, 0.45); }
   .topbar { gap: 6px; }
   .top-controls { width: 100%; justify-content: flex-end; }
   #levelSelect { flex: 1; min-width: 0; }
-  #language { min-width: 7.4rem; }
+  #language { min-width: 6.8rem; }
   .move-slot-go button { padding: 6px 4px; font-size: 0.8rem; gap: 3px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 </style>
 </head>
@@ -700,6 +864,7 @@ dialog::backdrop { background: rgba(25, 24, 20, 0.45); }
           <span id="capturesInfo" class="captures-pill" dir="ltr"></span>
           <button id="resumeAiBtn" type="button" class="mini-pill" hidden data-text="resumeAiFromHere">▶ Let AI move</button>
           <button id="backToStudyBtn" type="button" class="mini-pill" hidden data-text="backToStudy">↩ Back to study</button>
+          <button id="shareResultBtn" type="button" class="mini-pill subtle-pill" hidden data-text="shareResult">Share result</button>
           <select id="localAssistSelect" class="mini-sel" hidden aria-label="Computer assist">
             <option value="off" data-text="assistOff">Off</option>
             <option value="both" data-text="assistBoth">Both sides</option>
@@ -999,6 +1164,10 @@ SOFTWARE.</pre></details>
       <span id="shareRoomDesc" class="export-pair-desc"></span>
     </div>
     <div class="export-grid">
+      <button id="nativeShareBtn" type="button" class="export-card export-card-wide">
+        <strong data-text="shareLink">Share link</strong>
+        <span data-text="shareLinkDesc">Use system share sheet or copy clean link</span>
+      </button>
       <button id="shareBoardBtn" type="button" class="export-card export-card-wide">
         <strong data-text="shareBoard">Share board image + link</strong>
         <span data-text="shareBoardDesc">Export crisp PNG board with position link</span>
@@ -1116,8 +1285,16 @@ SOFTWARE.</pre></details>
   </dialog>
 
   <div id="appToast" class="app-toast" popover="manual" role="status" aria-live="polite"></div>
+  <div id="errorBanner" class="error-banner" role="alert" aria-live="assertive" hidden>
+    <span id="errorBannerText" data-text="errorNotice">Unexpected error occurred. You can reload or reset settings.</span>
+    <div class="error-banner-actions">
+      <button id="errorReloadBtn" type="button" class="small-btn" data-text="errorReload">Reload</button>
+      <button id="errorResetBtn" type="button" class="small-btn danger-btn" data-text="errorResetReload">Reset &amp; reload</button>
+      <button id="errorDismissBtn" type="button" class="icon-close error-close" aria-label="Dismiss">×</button>
+    </div>
+  </div>
 <script>
-const RELEASE = 'v001';
+const RELEASE = 'v002';
 </script>
 <script>
 'use strict';
@@ -1241,6 +1418,13 @@ const baseEn = {
   importFail: 'Could not parse SGF or notation. Check the format and try again.',
   shareBoard: 'Share board image + link',
   shareBoardDesc: 'Export crisp PNG board with position link',
+  shareLink: 'Share link',
+  shareLinkDesc: 'Use system share sheet or copy clean link',
+  shareResult: 'Share result',
+  errorNotice: 'Unexpected error occurred. You can reload or reset settings.',
+  errorReload: 'Reload',
+  errorResetReload: 'Reset & reload',
+  errorDismiss: 'Dismiss',
   showQr: 'QR Code',
   showQrDesc: 'Scan to open this exact board',
   qrCaption: 'Scan to open this board on another phone or tablet.',
@@ -1417,6 +1601,13 @@ const overrides = {
     importFail: '無法解析棋譜或盤面碼，請確認格式後重試。',
     shareBoard: '分享棋盤圖片＋連結',
     shareBoardDesc: '匯出高解析 PNG 棋盤與目前局面網址',
+    shareLink: '分享連結',
+    shareLinkDesc: '優先開啟系統分享，不支援時複製乾淨網址',
+    shareResult: '分享戰果',
+    errorNotice: '發生未預期的錯誤，可重新載入或重設設定後恢復。',
+    errorReload: '重新載入',
+    errorResetReload: '重設設定並重載',
+    errorDismiss: '關閉提示',
     showQr: 'QR Code',
     showQrDesc: '掃碼立即開啟相同局面',
     qrCaption: '用另一支手機或平板掃碼，立即開啟相同盤面。',
@@ -1590,6 +1781,13 @@ const overrides = {
     importFail: '无法解析棋谱或盘面码，请检查格式后重试。',
     shareBoard: '分享棋盘图片＋链接',
     shareBoardDesc: '导出高清 PNG 棋盘与当前局面网址',
+    shareLink: '分享链接',
+    shareLinkDesc: '优先调用系统分享，不支持时复制干净链接',
+    shareResult: '分享战果',
+    errorNotice: '发生意外错误，可重新加载或重置设置后恢复。',
+    errorReload: '重新加载',
+    errorResetReload: '重置设置并重载',
+    errorDismiss: '关闭提示',
     showQr: '二维码',
     showQrDesc: '扫码立即打开相同局面',
     qrCaption: '用另一部手机或平板扫码，立即打开相同盘面。',
@@ -1655,6 +1853,8 @@ const overrides = {
     updates: 'ホーム画面版は上の「更新を確認してインストール」を押した時のみ更新されます。',
     downloadHelp: 'このバージョンの単体オフライン HTML を保存します（Ctrl+S / ⌘S）。',
     fixedVersion: 'オフライン単体 HTML 版です。オンラインでも自動更新されません。',
+    shareLink: 'リンクを共有', shareLinkDesc: 'システム共有を開くかURLをコピー', shareResult: '対局結果を共有',
+    errorNotice: '予期しないエラーが発生しました。再読み込みか設定リセットをお試しください。', errorReload: '再読み込み', errorResetReload: '設定をリセットして再読み込み', errorDismiss: '閉じる',
     otherApps: 'TaiOne の他のアプリを見る ↗'
   },
   ko: {
@@ -1666,6 +1866,8 @@ const overrides = {
     updates: '설치된 앱은 위의 "업데이트 확인 및 설치"를 눌렀을 때만 업데이트됩니다.',
     downloadHelp: '현재 버전의 오프라인 단일 HTML 파일을 저장합니다 (Ctrl+S / ⌘S).',
     fixedVersion: '오프라인 단일 HTML 파일입니다. 온라인에서도 자동 업데이트되지 않습니다.',
+    shareLink: '링크 공유', shareLinkDesc: '시스템 공유 창을 열거나 링크 복사', shareResult: '결과 공유',
+    errorNotice: '예기치 않은 오류가 발생했습니다. 새로고침하거나 설정을 초기화하세요.', errorReload: '새로고침', errorResetReload: '설정 초기화 및 새로고침', errorDismiss: '닫기',
     otherApps: 'TaiOne의 다른 앱 보기 ↗'
   },
   es: {
@@ -1675,6 +1877,8 @@ const overrides = {
     updates: 'Las actualizaciones solo se instalan al pulsar "Buscar e instalar actualizaciones".',
     downloadHelp: 'Guarda una copia HTML sin conexión de esta versión (Ctrl+S / ⌘S).',
     fixedVersion: 'Copia HTML independiente sin conexión. Fija en esta versión.',
+    shareLink: 'Compartir enlace', shareLinkDesc: 'Abrir menú del sistema o copiar URL limpia', shareResult: 'Compartir resultado',
+    errorNotice: 'Ocurrió un error inesperado. Puedes recargar o restablecer los ajustes.', errorReload: 'Recargar', errorResetReload: 'Restablecer y recargar', errorDismiss: 'Cerrar',
     otherApps: 'Ver más apps de TaiOne ↗'
   },
   pt: {
@@ -1684,6 +1888,8 @@ const overrides = {
     updates: 'As atualizações só são instaladas ao tocar em "Verificar e instalar atualizações".',
     downloadHelp: 'Salva uma cópia HTML offline desta versão (Ctrl+S / ⌘S).',
     fixedVersion: 'Cópia HTML offline independente. Fixa nesta versão.',
+    shareLink: 'Compartilhar link', shareLinkDesc: 'Usar menu do sistema ou copiar URL limpa', shareResult: 'Compartilhar resultado',
+    errorNotice: 'Ocorreu um erro inesperado. Recarregue ou redefina as configurações.', errorReload: 'Recarregar', errorResetReload: 'Redefinir e recarregar', errorDismiss: 'Fechar',
     otherApps: 'Ver mais apps de TaiOne ↗'
   },
   fr: {
@@ -1693,6 +1899,8 @@ const overrides = {
     updates: 'Les mises à jour ne s’installent qu’en cliquant sur « Vérifier et installer les mises à jour ».',
     downloadHelp: 'Enregistre une copie HTML hors ligne autonome (Ctrl+S / ⌘S).',
     fixedVersion: 'Copie HTML autonome hors ligne. Figée à cette version.',
+    shareLink: 'Partager le lien', shareLinkDesc: 'Ouvrir le partage système ou copier l’URL', shareResult: 'Partager le résultat',
+    errorNotice: 'Une erreur inattendue est survenue. Rechargez ou réinitialisez les réglages.', errorReload: 'Recharger', errorResetReload: 'Réinitialiser et recharger', errorDismiss: 'Fermer',
     otherApps: 'Voir d’autres applis de TaiOne ↗'
   },
   de: {
@@ -1702,6 +1910,8 @@ const overrides = {
     updates: 'Updates werden nur über „Nach Updates suchen und installieren“ installiert.',
     downloadHelp: 'Speichert eine eigenständige Offline-HTML-Kopie dieser Version (Ctrl+S / ⌘S).',
     fixedVersion: 'Eigenständige Offline-HTML-Datei. Fest auf dieser Version.',
+    shareLink: 'Link teilen', shareLinkDesc: 'System-Teilen nutzen oder Link kopieren', shareResult: 'Ergebnis teilen',
+    errorNotice: 'Unerwarteter Fehler. Bitte neu laden oder Einstellungen zurücksetzen.', errorReload: 'Neu laden', errorResetReload: 'Zurücksetzen & neu laden', errorDismiss: 'Schließen',
     otherApps: 'Weitere Apps von TaiOne ansehen ↗'
   },
   it: {
@@ -1711,6 +1921,8 @@ const overrides = {
     updates: 'Gli aggiornamenti vengono installati solo premendo "Controlla e installa aggiornamenti".',
     downloadHelp: 'Salva una copia HTML offline autonoma di questa versione (Ctrl+S / ⌘S).',
     fixedVersion: 'Copia HTML offline autonoma. Fissa a questa versione.',
+    shareLink: 'Condividi link', shareLinkDesc: 'Usa la condivisione di sistema o copia il link', shareResult: 'Condividi risultato',
+    errorNotice: 'Si è verificato un errore imprevisto. Ricarica o reimposta le impostazioni.', errorReload: 'Ricarica', errorResetReload: 'Reimposta e ricarica', errorDismiss: 'Chiudi',
     otherApps: 'Vedi altre app di TaiOne ↗'
   },
   ru: {
@@ -1720,6 +1932,8 @@ const overrides = {
     updates: 'Обновления устанавливаются только по кнопке «Проверить и установить обновления».',
     downloadHelp: 'Сохраняет автономную офлайн-копию HTML этой версии (Ctrl+S / ⌘S).',
     fixedVersion: 'Автономный офлайн-файл HTML. Зафиксирован на этой версии.',
+    shareLink: 'Поделиться ссылкой', shareLinkDesc: 'Системное меню или копирование ссылки', shareResult: 'Поделиться результатом',
+    errorNotice: 'Произошла непредвиденная ошибка. Перезагрузите страницу или сбросьте настройки.', errorReload: 'Перезагрузить', errorResetReload: 'Сбросить и перезагрузить', errorDismiss: 'Закрыть',
     otherApps: 'Другие приложения TaiOne ↗'
   },
   tr: {
@@ -1729,6 +1943,8 @@ const overrides = {
     updates: 'Güncellemeler yalnızca "Güncellemeleri kontrol et ve yükle" düğmesine basıldığında yüklenir.',
     downloadHelp: 'Bu sürümün çevrimdışı tek dosya HTML kopyasını kaydeder (Ctrl+S / ⌘S).',
     fixedVersion: 'Çevrimdışı tek dosya HTML kopyası. Bu sürümde sabittir.',
+    shareLink: 'Bağlantıyı paylaş', shareLinkDesc: 'Sistem paylaşımını kullan veya bağlantıyı kopyala', shareResult: 'Sonucu paylaş',
+    errorNotice: 'Beklenmeyen bir hata oluştu. Yeniden yükleyebilir veya ayarları sıfırlayabilirsiniz.', errorReload: 'Yeniden yükle', errorResetReload: 'Sıfırla ve yeniden yükle', errorDismiss: 'Kapat',
     otherApps: 'TaiOne uygulamalarını gör ↗'
   },
   ar: {
@@ -1738,6 +1954,8 @@ const overrides = {
     updates: 'يتم تثبيت التحديثات فقط عند الضغط على "التحقق من التحديثات والتثبيت".',
     downloadHelp: 'يحفظ نسخة HTML مستقلة تعمل دون إنترنت (Ctrl+S / ⌘S).',
     fixedVersion: 'نسخة HTML مستقلة دون إنترنت. ثابتة عند هذا الإصدار.',
+    shareLink: 'مشاركة الرابط', shareLinkDesc: 'استخدم قائمة المشاركة أو انسخ الرابط النظيف', shareResult: 'مشاركة النتيجة',
+    errorNotice: 'حدث خطأ غير متوقع. يمكنك إعادة التحميل أو إعادة ضبط الإعدادات.', errorReload: 'إعادة التحميل', errorResetReload: 'إعادة الضبط وإعادة التحميل', errorDismiss: 'إغلاق',
     otherApps: 'عرض تطبيقات TaiOne الأخرى ↗'
   },
   hi: {
@@ -1747,6 +1965,8 @@ const overrides = {
     updates: 'अपडेट केवल ऊपर "अपडेट जांचें और इंस्टॉल करें" दबाने पर ही इंस्टॉल होते हैं।',
     downloadHelp: 'इस संस्करण की ऑफ़लाइन HTML प्रति सहेजता है (Ctrl+S / ⌘S)।',
     fixedVersion: 'यह ऑफ़लाइन एकल-फ़ाइल HTML संस्करण है।',
+    shareLink: 'लिंक साझा करें', shareLinkDesc: 'सिस्टम शेयर खोलें या साफ़ लिंक कॉपी करें', shareResult: 'परिणाम साझा करें',
+    errorNotice: 'अनपेक्षित त्रुटि हुई। आप रीलोड कर सकते हैं या सेटिंग्स रीसेट कर सकते हैं।', errorReload: 'रीलोड करें', errorResetReload: 'रीसेट करें और रीलोड करें', errorDismiss: 'बंद करें',
     otherApps: 'TaiOne के अन्य ऐप देखें ↗'
   },
   bn: {
@@ -1756,6 +1976,8 @@ const overrides = {
     updates: 'আপডেট শুধুমাত্র "আপডেট পরীক্ষা ও ইনস্টল করুন" বোতামে ক্লিক করলেই ইনস্টল হয়।',
     downloadHelp: 'এই সংস্করণের একটি অফলাইন HTML কপি সংরক্ষণ করে (Ctrl+S / ⌘S)।',
     fixedVersion: 'এটি একটি অফলাইন একক-ফাইল HTML সংস্করণ।',
+    shareLink: 'লিঙ্ক শেয়ার করুন', shareLinkDesc: 'সিস্টেম শেয়ার খুলুন বা পরিষ্কার লিঙ্ক কপি করুন', shareResult: 'ফলাফল শেয়ার করুন',
+    errorNotice: 'অপ্রত্যাশিত ত্রুটি ঘটেছে। আপনি রিলোড বা সেটিংস রিসেট করতে পারেন।', errorReload: 'রিলোড', errorResetReload: 'রিসেট ও রিলোড', errorDismiss: 'বন্ধ করুন',
     otherApps: 'TaiOne-এর আরও অ্যাপ দেখুন ↗'
   },
   id: {
@@ -1765,6 +1987,8 @@ const overrides = {
     updates: 'Pembaruan hanya dipasang saat Anda menekan "Periksa dan pasang pembaruan".',
     downloadHelp: 'Menyimpan salinan HTML luring mandiri versi ini (Ctrl+S / ⌘S).',
     fixedVersion: 'Salinan HTML luring mandiri. Tetap pada versi ini.',
+    shareLink: 'Bagikan tautan', shareLinkDesc: 'Gunakan menu bagikan sistem atau salin tautan bersih', shareResult: 'Bagikan hasil',
+    errorNotice: 'Terjadi kesalahan tak terduga. Anda dapat memuat ulang atau mereset pengaturan.', errorReload: 'Muat ulang', errorResetReload: 'Reset & muat ulang', errorDismiss: 'Tutup',
     otherApps: 'Lihat aplikasi TaiOne lainnya ↗'
   },
   vi: {
@@ -1774,6 +1998,8 @@ const overrides = {
     updates: 'Bản cập nhật chỉ được cài đặt khi bạn nhấn "Kiểm tra và cài đặt cập nhật".',
     downloadHelp: 'Lưu bản sao HTML ngoại tuyến độc lập của phiên bản này (Ctrl+S / ⌘S).',
     fixedVersion: 'Bản sao HTML ngoại tuyến độc lập. Cố định ở phiên bản này.',
+    shareLink: 'Chia sẻ liên kết', shareLinkDesc: 'Dùng chia sẻ hệ thống hoặc sao chép liên kết sạch', shareResult: 'Chia sẻ kết quả',
+    errorNotice: 'Đã xảy ra lỗi không mong muốn. Bạn có thể tải lại hoặc đặt lại cài đặt.', errorReload: 'Tải lại', errorResetReload: 'Đặt lại & tải lại', errorDismiss: 'Đóng',
     otherApps: 'Xem thêm ứng dụng của TaiOne ↗'
   },
   th: {
@@ -1783,6 +2009,8 @@ const overrides = {
     updates: 'การอัปเดตจะติดตั้งเมื่อคุณกด "ตรวจสอบและติดตั้งอัปเดต" เท่านั้น',
     downloadHelp: 'บันทึกไฟล์ HTML ออฟไลน์แบบเดี่ยวของเวอร์ชันนี้ (Ctrl+S / ⌘S)',
     fixedVersion: 'ไฟล์ HTML ออฟไลน์แบบเดี่ยว คงที่ตามเวอร์ชันนี้',
+    shareLink: 'แชร์ลิงก์', shareLinkDesc: 'ใช้เมนูแชร์ของระบบหรือคัดลอกลิงก์สะอาด', shareResult: 'แชร์ผลลัพธ์',
+    errorNotice: 'เกิดข้อผิดพลาดที่ไม่คาดคิด คุณสามารถโหลดใหม่หรือรีเซ็ตการตั้งค่าได้', errorReload: 'โหลดใหม่', errorResetReload: 'รีเซ็ตและโหลดใหม่', errorDismiss: 'ปิด',
     otherApps: 'ดูแอปอื่นของ TaiOne ↗'
   }
 };
@@ -5653,6 +5881,8 @@ if (typeof module !== 'undefined' && module.exports) {
   const LEVEL_KEY = 'go-9x9.level';
   const KOMI_KEY = 'go-9x9.komi';
   const EVAL_STRENGTH_KEY = 'go-9x9.evalStrength';
+  const PREFS_KEY = 'go-9x9.prefs';
+  const PREFS_SCHEMA = 1;
 
   // DOM Elements
   const $ = id => document.getElementById(id);
@@ -5669,6 +5899,7 @@ if (typeof module !== 'undefined' && module.exports) {
     capturesInfo: $('capturesInfo'),
     resumeAiBtn: $('resumeAiBtn'),
     backToStudyBtn: $('backToStudyBtn'),
+    shareResultBtn: $('shareResultBtn'),
     localAssistSelect: $('localAssistSelect'),
     pvpRulesBtn: $('pvpRulesBtn'),
     statusMeta: $('statusMeta'),
@@ -5749,6 +5980,7 @@ if (typeof module !== 'undefined' && module.exports) {
     shareRoomLinkBtn: $('shareRoomLinkBtn'),
     shareRoomQrBtn: $('shareRoomQrBtn'),
     shareRoomDesc: $('shareRoomDesc'),
+    nativeShareBtn: $('nativeShareBtn'),
     shareBoardBtn: $('shareBoardBtn'),
     showQrBtn: $('showQrBtn'),
     copyShareUrlBtn: $('copyShareUrlBtn'),
@@ -5781,7 +6013,12 @@ if (typeof module !== 'undefined' && module.exports) {
     pvpCopyBtn: $('pvpCopyBtn'),
     pvpLeaveBtn: $('pvpLeaveBtn'),
     pvpErrorText: $('pvpErrorText'),
-    appToast: $('appToast')
+    appToast: $('appToast'),
+    errorBanner: $('errorBanner'),
+    errorBannerText: $('errorBannerText'),
+    errorReloadBtn: $('errorReloadBtn'),
+    errorResetBtn: $('errorResetBtn'),
+    errorDismissBtn: $('errorDismissBtn')
   };
 
   // App State
@@ -5823,13 +6060,95 @@ if (typeof module !== 'undefined' && module.exports) {
   let myScoreAgreed = false;
   let peerScoreAgreed = false;
 
-  // Storage helpers
+  // Storage helpers (strictly getItem/setItem/removeItem for archive storage isolation)
   function safeGet(k, fb) {
-    try { return localStorage.getItem(k) ?? fb; } catch { return fb; }
+    try {
+      const v = localStorage.getItem(k);
+      return v === null ? fb : v;
+    } catch { return fb; }
   }
   function safeSet(k, v) {
     try { localStorage.setItem(k, String(v)); } catch {}
   }
+  function safeRemove(k) {
+    try { localStorage.removeItem(k); } catch {}
+  }
+
+  function loadPrefs() {
+    const defaults = {
+      schemaVersion: PREFS_SCHEMA,
+      lang: 'auto',
+      level: 3,
+      komi: E.DEFAULT_KOMI,
+      evalStrength: 'deep'
+    };
+    const raw = safeGet(PREFS_KEY, null);
+    if (raw !== null) {
+      try {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed) && parsed.schemaVersion === PREFS_SCHEMA) {
+          const lv = Number(parsed.level);
+          const km = Number(parsed.komi);
+          return {
+            schemaVersion: PREFS_SCHEMA,
+            lang: typeof parsed.lang === 'string' && (parsed.lang === 'auto' || messages[parsed.lang]) ? parsed.lang : 'auto',
+            level: Number.isFinite(lv) ? Math.max(1, Math.min(6, Math.round(lv))) : defaults.level,
+            komi: E.KOMI_OPTIONS.includes(km) ? km : defaults.komi,
+            evalStrength: ['fast', 'deep', 'ultra'].includes(parsed.evalStrength) ? parsed.evalStrength : defaults.evalStrength
+          };
+        }
+        return defaults;
+      } catch {
+        return defaults;
+      }
+    }
+    const legacyLang = safeGet(LANG_KEY, 'auto');
+    const legacyLv = Number(safeGet(LEVEL_KEY, '3'));
+    const legacyKomiRaw = safeGet(KOMI_KEY, '');
+    const legacyKomi = legacyKomiRaw === '' ? E.DEFAULT_KOMI : Number(legacyKomiRaw);
+    const legacyEval = safeGet(EVAL_STRENGTH_KEY, 'deep');
+    return {
+      schemaVersion: PREFS_SCHEMA,
+      lang: typeof legacyLang === 'string' && (legacyLang === 'auto' || messages[legacyLang]) ? legacyLang : 'auto',
+      level: Number.isFinite(legacyLv) ? Math.max(1, Math.min(6, Math.round(legacyLv))) : defaults.level,
+      komi: E.KOMI_OPTIONS.includes(legacyKomi) ? legacyKomi : defaults.komi,
+      evalStrength: ['fast', 'deep', 'ultra'].includes(legacyEval) ? legacyEval : defaults.evalStrength
+    };
+  }
+
+  function savePrefs() {
+    safeSet(PREFS_KEY, JSON.stringify({
+      schemaVersion: PREFS_SCHEMA,
+      lang: langPref,
+      level: aiLevel,
+      komi: defaultKomi,
+      evalStrength
+    }));
+  }
+
+  function clearPrefs() {
+    safeRemove(PREFS_KEY);
+    safeRemove(LANG_KEY);
+    safeRemove(LEVEL_KEY);
+    safeRemove(KOMI_KEY);
+    safeRemove(EVAL_STRENGTH_KEY);
+  }
+
+  // Global error escape hatch (non-intrusive; never breaks normal gameplay)
+  let errorShown = false;
+  function showErrorBanner() {
+    if (!el.errorBanner || errorShown) return;
+    errorShown = true;
+    el.errorBanner.hidden = false;
+  }
+  window.addEventListener('error', ev => {
+    const msg = String(ev?.message || '');
+    if (msg.includes('ResizeObserver loop')) return;
+    showErrorBanner();
+  });
+  window.addEventListener('unhandledrejection', () => {
+    showErrorBanner();
+  });
 
   // Translation helper
   function t(key, vars) {
@@ -5843,11 +6162,14 @@ if (typeof module !== 'undefined' && module.exports) {
     return s;
   }
 
-  // Toast near trigger element (top-layer popover="manual")
-  let toastTimer = null;
+  // Toast near trigger element (top-layer popover="manual", ~1.8s fade-out, zero layout shift)
+  let toastFadeTimer = null;
+  let toastHideTimer = null;
   function showToast(text, anchorEl) {
     const box = el.appToast;
     if (!box) return;
+    if (toastFadeTimer) { clearTimeout(toastFadeTimer); toastFadeTimer = null; }
+    if (toastHideTimer) { clearTimeout(toastHideTimer); toastHideTimer = null; }
     box.textContent = text;
     try {
       if (box.matches(':popover-open')) box.hidePopover();
@@ -5869,10 +6191,15 @@ if (typeof module !== 'undefined' && module.exports) {
     box.style.position = 'fixed';
     box.style.left = Math.round(left) + 'px';
     box.style.top = Math.round(top) + 'px';
-    if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => {
+    box.classList.add('is-open');
+    toastFadeTimer = setTimeout(() => {
+      box.classList.remove('is-open');
+      toastFadeTimer = null;
+    }, 1540);
+    toastHideTimer = setTimeout(() => {
       try { box.hidePopover(); } catch { box.style.display = 'none'; }
-    }, 2400);
+      toastHideTimer = null;
+    }, 1820);
   }
 
   function copyText(text, anchorEl) {
@@ -5928,12 +6255,13 @@ if (typeof module !== 'undefined' && module.exports) {
     }
   }
 
-  function buildShareUrl() {
+  function buildShareUrl(opts) {
+    const includeRoom = !opts || opts.includeRoom !== false;
     const base = location.protocol === 'file:'
       ? 'https://peterkuo.github.io/go-9x9/'
       : (location.origin + location.pathname);
     const u = new URL(base);
-    if (mode === 'online' && pvpRoomCode) {
+    if (includeRoom && mode === 'online' && pvpRoomCode) {
       u.searchParams.set('room', pvpRoomCode);
       return u.toString();
     }
@@ -5947,10 +6275,24 @@ if (typeof module !== 'undefined' && module.exports) {
     }
     if (state.history.length > 0) {
       u.searchParams.set('m', state.history.map(m => E.formatCoord(m.idx)).join('.'));
-    } else if (!hasInit) {
-      u.searchParams.set('pos', E.encodePosition(state));
     }
     return u.toString();
+  }
+
+  // R053 share helper: navigator.share first, fallback to copying clean URL with 1.8s toast
+  function shareLink(anchorEl, opts) {
+    const url = buildShareUrl({ includeRoom: Boolean(opts && opts.includeRoom) });
+    const title = t('appTitle');
+    const text = (opts && opts.text) || '';
+    if (typeof navigator.share === 'function') {
+      const payload = text ? { title, text, url } : { title, url };
+      navigator.share(payload).catch(err => {
+        if (err && err.name === 'AbortError') return;
+        copyText(url, anchorEl);
+      });
+    } else {
+      copyText(url, anchorEl);
+    }
   }
 
   // Evaluation eligibility
@@ -6033,22 +6375,55 @@ if (typeof module !== 'undefined' && module.exports) {
     const svg = el.boardSvg;
     svg.replaceChildren();
 
+    // Rich tactile kaya wood & slate/clam stone gradients (self-contained SVG defs)
+    const defs = svgEl('defs', null, svg);
+    const boardGrad = svgEl('linearGradient', { id: 'goBoardGrad', x1: '0%', y1: '0%', x2: '100%', y2: '100%' }, defs);
+    svgEl('stop', { offset: '0%', 'stop-color': '#e8c78a' }, boardGrad);
+    svgEl('stop', { offset: '55%', 'stop-color': '#e0b977' }, boardGrad);
+    svgEl('stop', { offset: '100%', 'stop-color': '#d4aa66' }, boardGrad);
+
+    const blackGrad = svgEl('radialGradient', { id: 'goBlackStone', cx: '34%', cy: '30%', r: '68%' }, defs);
+    svgEl('stop', { offset: '0%', 'stop-color': '#52514b' }, blackGrad);
+    svgEl('stop', { offset: '38%', 'stop-color': '#262623' }, blackGrad);
+    svgEl('stop', { offset: '100%', 'stop-color': '#11110f' }, blackGrad);
+
+    const whiteGrad = svgEl('radialGradient', { id: 'goWhiteStone', cx: '34%', cy: '28%', r: '72%' }, defs);
+    svgEl('stop', { offset: '0%', 'stop-color': '#ffffff' }, whiteGrad);
+    svgEl('stop', { offset: '62%', 'stop-color': '#f5f2e9' }, whiteGrad);
+    svgEl('stop', { offset: '100%', 'stop-color': '#d6cfc0' }, whiteGrad);
+
+    const shadowGrad = svgEl('radialGradient', { id: 'goStoneShadow', cx: '50%', cy: '50%', r: '50%' }, defs);
+    svgEl('stop', { offset: '0%', 'stop-color': 'rgba(32,22,8,0.34)' }, shadowGrad);
+    svgEl('stop', { offset: '75%', 'stop-color': 'rgba(32,22,8,0.18)' }, shadowGrad);
+    svgEl('stop', { offset: '100%', 'stop-color': 'rgba(32,22,8,0)' }, shadowGrad);
+
+    svgEl('rect', { x: 0, y: 0, width: 460, height: 460, fill: 'url(#goBoardGrad)' }, svg);
+
+    // Subtle horizontal wood grain streaks
+    for (let gIdx = 0; gIdx < 12; gIdx++) {
+      const gy = 18 + gIdx * 38;
+      svgEl('line', {
+        x1: 0, y1: gy, x2: 460, y2: gy + (gIdx % 2 === 0 ? 3 : -2),
+        stroke: 'rgba(130, 88, 30, 0.08)', 'stroke-width': 1.5
+      }, svg);
+    }
+
     // Board grid
     for (let i = 0; i < E.SIZE; i++) {
       const pos = PAD + i * STEP;
-      svgEl('line', { x1: PAD, y1: pos, x2: PAD + 8 * STEP, y2: pos, stroke: '#49381f', 'stroke-width': i === 0 || i === 8 ? 2 : 1.2 }, svg);
-      svgEl('line', { x1: pos, y1: PAD, x2: pos, y2: PAD + 8 * STEP, stroke: '#49381f', 'stroke-width': i === 0 || i === 8 ? 2 : 1.2 }, svg);
+      svgEl('line', { x1: PAD, y1: pos, x2: PAD + 8 * STEP, y2: pos, stroke: '#46341c', 'stroke-width': i === 0 || i === 8 ? 2.1 : 1.2 }, svg);
+      svgEl('line', { x1: pos, y1: PAD, x2: pos, y2: PAD + 8 * STEP, stroke: '#46341c', 'stroke-width': i === 0 || i === 8 ? 2.1 : 1.2 }, svg);
 
-      // Coordinates
-      const colTxt = svgEl('text', { x: pos, y: 20, 'text-anchor': 'middle', 'font-size': 12, fill: '#5d4726', 'font-weight': 600 }, svg);
+      // Coordinates (WCAG AA contrast >= 6.4:1 on kaya board)
+      const colTxt = svgEl('text', { x: pos, y: 20, 'text-anchor': 'middle', 'font-size': 12, fill: '#4a361a', 'font-weight': 700 }, svg);
       colTxt.textContent = E.COL_LABELS[i];
-      const rowTxt = svgEl('text', { x: 16, y: pos + 4, 'text-anchor': 'middle', 'font-size': 12, fill: '#5d4726', 'font-weight': 600 }, svg);
+      const rowTxt = svgEl('text', { x: 16, y: pos + 4, 'text-anchor': 'middle', 'font-size': 12, fill: '#4a361a', 'font-weight': 700 }, svg);
       rowTxt.textContent = String(E.SIZE - i);
     }
 
     // 9x9 Star points (Hoshi): C3, G3, C7, G7, E5
     for (const [sr, sc] of [[2, 2], [2, 6], [6, 2], [6, 6], [4, 4]]) {
-      svgEl('circle', { cx: PAD + sc * STEP, cy: PAD + sr * STEP, r: 4, fill: '#49381f' }, svg);
+      svgEl('circle', { cx: PAD + sc * STEP, cy: PAD + sr * STEP, r: 4, fill: '#46341c' }, svg);
     }
 
     // Territory preview squares during scoring or finished-by-score
@@ -6091,18 +6466,13 @@ if (typeof module !== 'undefined' && module.exports) {
       const isDead = (state.status === 'scoring' || state.status === 'finished') && state.deadStones[i] === 1;
 
       const g = svgEl('g', isDead ? { opacity: 0.42 } : null, svg);
-      // Subtle shadow
-      svgEl('circle', { cx: cx + 1.5, cy: cy + 2, r: 20.5, fill: 'rgba(0,0,0,0.22)' }, g);
+      // Soft radial contact shadow
+      svgEl('circle', { cx: cx + 1.8, cy: cy + 2.6, r: 22.2, fill: 'url(#goStoneShadow)' }, g);
       svgEl('circle', {
-        cx, cy, r: 20.5,
-        fill: v === E.BLACK ? '#1f1f1d' : '#fbfaf5',
-        stroke: v === E.BLACK ? '#0a0a09' : '#9c9586',
-        'stroke-width': 1.4
-      }, g);
-      // Specular highlight
-      svgEl('circle', {
-        cx: cx - 6, cy: cy - 6, r: 5.5,
-        fill: v === E.BLACK ? 'rgba(255,255,255,0.18)' : 'rgba(255,255,255,0.85)'
+        cx, cy, r: 20.6,
+        fill: v === E.BLACK ? 'url(#goBlackStone)' : 'url(#goWhiteStone)',
+        stroke: v === E.BLACK ? '#0e0e0c' : '#a39a87',
+        'stroke-width': 1.1
       }, g);
 
       if (isDead) {
@@ -6357,6 +6727,8 @@ if (typeof module !== 'undefined' && module.exports) {
 
     // Resume AI button (when user jumped back in history or swapped so it's AI's turn)
     el.resumeAiBtn.hidden = !(mode === 'ai' && state.status === 'playing' && !aiThinking && state.turn !== humanColor);
+    // R053 high-motivation result share pill (visible only when a game finishes)
+    el.shareResultBtn.hidden = state.status !== 'finished';
 
     // Action bar buttons state
     const isOnline = mode === 'online' || mode === 'spectate';
@@ -6374,6 +6746,7 @@ if (typeof module !== 'undefined' && module.exports) {
     const startChip = document.createElement('button');
     startChip.type = 'button';
     startChip.className = 'move-chip' + (state.history.length === 0 ? ' active' : '');
+    if (state.history.length === 0) startChip.setAttribute('aria-current', 'step');
     startChip.textContent = '0';
     startChip.onclick = () => {
       if (mode === 'online' || mode === 'spectate') return;
@@ -6389,6 +6762,7 @@ if (typeof module !== 'undefined' && module.exports) {
       const chip = document.createElement('button');
       chip.type = 'button';
       chip.className = 'move-chip' + (i === curLen - 1 ? ' active' : '');
+      if (i === curLen - 1) chip.setAttribute('aria-current', 'step');
       const capStr = m.captured && m.captured.length ? `×${m.captured.length}` : '';
       chip.textContent = `${i + 1}.${m.color === E.BLACK ? '●' : '○'}${E.formatCoord(m.idx)}${capStr}`;
       chip.onclick = () => {
@@ -6737,6 +7111,10 @@ if (typeof module !== 'undefined' && module.exports) {
         showToast(t('downloaded'), anchorEl);
       }, 'image/png');
     };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      showToast(t('copyFailed'), anchorEl);
+    };
     img.setAttribute('src', url);
   }
 
@@ -6779,6 +7157,18 @@ if (typeof module !== 'undefined' && module.exports) {
     el.language.value = langPref;
 
     el.studySearch.placeholder = t('studySearchPlaceholder');
+    el.quickShareBtn.setAttribute('aria-label', t('share'));
+    el.quickShareBtn.title = t('share');
+    el.help.setAttribute('aria-label', t('help'));
+    el.help.title = t('help');
+    el.levelSelect.setAttribute('aria-label', t('modeAi'));
+    el.language.setAttribute('aria-label', t('autoLang'));
+    el.evalStrengthSelect.setAttribute('aria-label', t('evaluate'));
+    el.localAssistSelect.setAttribute('aria-label', t('assistRule'));
+    if (el.errorDismissBtn) el.errorDismissBtn.setAttribute('aria-label', t('errorDismiss'));
+    for (const btn of document.querySelectorAll('.icon-close:not(#errorDismissBtn)')) {
+      btn.setAttribute('aria-label', t('close'));
+    }
 
     // R042: Other apps link in Help dialog footer (created via setAttribute to keep offline.html regex clean)
     const footer = el.helpDialog.querySelector('footer');
@@ -6819,17 +7209,38 @@ if (typeof module !== 'undefined' && module.exports) {
 
   el.levelSelect.addEventListener('change', () => {
     aiLevel = Number(el.levelSelect.value) || 3;
-    safeSet(LEVEL_KEY, aiLevel);
+    savePrefs();
     renderAll();
   });
 
   el.language.addEventListener('change', () => {
     langPref = el.language.value;
-    safeSet(LANG_KEY, langPref);
+    savePrefs();
     applyLanguage();
   });
 
   el.help.addEventListener('click', () => el.helpDialog.showModal());
+
+  // Unified keyboard shortcuts: ? opens help, Esc closes error banner (dialogs handle Esc natively)
+  document.addEventListener('keydown', ev => {
+    if (ev.defaultPrevented || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    const tag = ev.target && ev.target.tagName ? ev.target.tagName.toLowerCase() : '';
+    const editable = tag === 'input' || tag === 'textarea' || tag === 'select' || (ev.target && ev.target.isContentEditable);
+    if (ev.key === 'Escape') {
+      if (!document.querySelector('dialog[open]') && el.errorBanner && !el.errorBanner.hidden) {
+        el.errorBanner.hidden = true;
+      }
+      return;
+    }
+    if (!editable && ev.key === '?' && !document.querySelector('dialog[open]')) {
+      ev.preventDefault();
+      el.helpDialog.showModal();
+    }
+  });
+
+  if (el.errorReloadBtn) el.errorReloadBtn.addEventListener('click', () => { if (window.history && typeof window.history.go === 'function') window.history.go(0); });
+  if (el.errorResetBtn) el.errorResetBtn.addEventListener('click', () => { clearPrefs(); if (window.history && typeof window.history.go === 'function') window.history.go(0); });
+  if (el.errorDismissBtn) el.errorDismissBtn.addEventListener('click', () => { el.errorBanner.hidden = true; });
 
   el.quickShareBtn.addEventListener('click', () => {
     const inOnline = mode === 'online' && pvpRoomCode;
@@ -6895,9 +7306,14 @@ if (typeof module !== 'undefined' && module.exports) {
   });
 
   el.evalStrengthSelect.addEventListener('change', () => {
-    evalStrength = el.evalStrengthSelect.value;
-    safeSet(EVAL_STRENGTH_KEY, evalStrength);
+    evalStrength = ['fast', 'deep', 'ultra'].includes(el.evalStrengthSelect.value) ? el.evalStrengthSelect.value : 'deep';
+    savePrefs();
     if (evalOn) renderAll();
+  });
+
+  el.shareResultBtn.addEventListener('click', () => {
+    const summary = el.statusText.textContent ? `${el.statusText.textContent} — ${t('appTitle')}` : t('appTitle');
+    shareLink(el.shareResultBtn, { includeRoom: false, text: summary });
   });
 
   el.localAssistSelect.addEventListener('change', () => {
@@ -6971,7 +7387,7 @@ if (typeof module !== 'undefined' && module.exports) {
     stopStudyAutoPlay();
     leavePvpQuietly();
     defaultKomi = selectedNewKomi;
-    safeSet(KOMI_KEY, defaultKomi);
+    savePrefs();
     humanColor = selectedNewSide;
     if (mode === 'online' || mode === 'spectate' || mode === 'study' || mode === 'setup') mode = 'ai';
     studyReturnSnapshot = null;
@@ -7129,13 +7545,14 @@ if (typeof module !== 'undefined' && module.exports) {
   });
 
   // Share Dialog
+  el.nativeShareBtn.addEventListener('click', () => shareLink(el.nativeShareBtn, { includeRoom: false }));
   el.shareBoardBtn.addEventListener('click', () => exportBoardPng(el.shareBoardBtn));
   el.showQrBtn.addEventListener('click', () => {
     el.shareDialog.close();
     renderQrInto(el.qrBox, buildShareUrl());
     el.qrDialog.showModal();
   });
-  el.copyShareUrlBtn.addEventListener('click', () => copyText(buildShareUrl(), el.copyShareUrlBtn));
+  el.copyShareUrlBtn.addEventListener('click', () => copyText(buildShareUrl({ includeRoom: false }), el.copyShareUrlBtn));
   el.copyNotationBtn.addEventListener('click', () => copyText(E.exportSGF(state, { app: 'TaiOne Go 9x9' }), el.copyNotationBtn));
   el.shareRoomLinkBtn.addEventListener('click', () => copyText(buildShareUrl(), el.shareRoomLinkBtn));
   el.shareRoomQrBtn.addEventListener('click', () => {
@@ -7219,17 +7636,17 @@ if (typeof module !== 'undefined' && module.exports) {
   // Expose update-safety check for site.js
   window.__go9x9CanUpdate = () => state.history.length === 0 && !pvpSession;
 
-  // Initialize from storage & URL parameters
+  // Initialize from versioned storage & URL parameters
   if (typeof RELEASE !== 'undefined') el.version.textContent = RELEASE;
-  langPref = safeGet(LANG_KEY, 'auto');
+  const prefs = loadPrefs();
+  langPref = prefs.lang;
   const urlParams = new URLSearchParams(location.search);
   const urlLang = matchLanguage(urlParams.get('lang'));
   if (urlLang) langPref = urlLang;
 
-  aiLevel = Math.max(1, Math.min(6, Number(safeGet(LEVEL_KEY, '3')) || 3));
-  defaultKomi = Number(safeGet(KOMI_KEY, String(E.DEFAULT_KOMI)));
-  if (!Number.isFinite(defaultKomi)) defaultKomi = E.DEFAULT_KOMI;
-  evalStrength = safeGet(EVAL_STRENGTH_KEY, 'deep');
+  aiLevel = prefs.level;
+  defaultKomi = prefs.komi;
+  evalStrength = prefs.evalStrength;
   el.evalStrengthSelect.value = evalStrength;
 
   state = E.createState({ komi: defaultKomi });

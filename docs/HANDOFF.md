@@ -1,35 +1,47 @@
 # 專案交接 — `go-9x9`
 
 ## 目標與使用情境
-- 輕量級純 JS 9×9 圍棋 Web App（MIT 授權），適用手機直向（`390×844`）與桌機橫向（`1280×800`），支援單人對 6 級 AI、同機雙人、線上 P2P 4 碼開房＋最多 8 人觀戰、名局打譜／詰棋與擺殘局。
+- 輕量級純 JS 9×9 圍棋 Web App（MIT 授權），適用手機直向（`390×844`）與桌機橫向（`1280×800`），支援單人對 6 級 AI、同機雙人、線上 P2P 4 碼開房＋最多 8 人觀戰、名局打譜／詰棋、擺殘局與離線單檔。
 
 ## 使用者已確認的偏好、專案例外及原因
 - **規則**：中國數子法（Tromp-Taylor 面積計分）、預設貼目 `7.5`（可切換 `0 / 5.5 / 6.5 / 7.5`）、單劫＋全局同形禁止（Positional Superko）、禁止自殺手、雙 Pass 後點擊死子群組確認結算。
-- **憲法 9 項核對**：9 項全部 100% 實作，無任何省略；僅依圍棋規則在走步列補入 `⏭ 停著`（Pass）與雙 Pass 點目確認條。
-- **雙版本策略**：輕量版 `go-9x9`（MIT）＋ 特級大師版 `go-9x9-master`（KataGo v8 `b6c96` 神經網路）。
+- **憲法核對**：完整保留 `xiangqi` 基準功能，零省略；走步列依圍棋規則補入 `⏭ 停著` 與雙 Pass 點目確認條。
+- **雙版本策略**：輕量版 `go-9x9`（MIT，同步源頭）＋ 特級大師版 `go-9x9-master`（KataGo `b6c96` 神經網路）。
 
 ## 檔案分工、資料保存、版本與快取機制
-- `engine.js`：9×9 圍棋規則引擎、64-bit Zobrist Positional Superko、中國數子法點目、SGF 與文字棋譜雙向編解碼、D4 對稱工具。
-- `ai.js`：純 JS MCTS + RAVE + 3×3 棋型 + 叫吃／逃子戰術護欄 + `opponentLevel` 勝率調整 + Monte Carlo 死子預估。
-- `classics.js`：12 題 9 路名局、開局定石、死活詰棋與手筋題庫。
-- `pvp.js` / `qr.js` / `app.js` / `locales.js`（18 語系）/ `style.css`。
-- 版本：`v001`（本機預覽版，尚未 `git init` / `git commit` / 發布）。
+- 核心模組：`engine.js`（規則與 SGF/文字編解碼）、`ai.js`（MCTS+RAVE+戰術護欄）、`classics.js`（12 題題庫）、`pvp.js`（PeerJS WebRTC P2P）、`qr.js`、`locales.js`（18 語系）、`app.js`、`style.css`。
+- **偏好儲存（`v002`）**：單一版本化 JSON 鍵 `go-9x9.prefs`（`schemaVersion: 1`，含語系、難度、貼目、評估強度），自動相容遷移舊鍵；損毀 JSON 或越界值安全降級不白屏。所有 `localStorage` 存取僅用 `getItem`/`setItem`/`removeItem` 並包 `try/catch`，相容 `history.mjs` 舊版儲存隔離。
+- **錯誤逃生出口**：監聽 `window` `error`/`unhandledrejection`，異常時顯示低調固定橫幅（重載／重設設定並重載／關閉提示），正常遊玩零干擾；重載使用 `history.go(0)` 以符合離線單檔規範。
+- **目前版本**：`v002`（本機已提交；上一版 `v001`（`6a6e20b`）已封存至 `history/v001.html` 與 `history/index.json`）。
+- **四層知識庫**：已升級至四層結構 [docs/KNOWLEDGE.md](KNOWLEDGE.md)。
+
+## R2 規範升級與 UI 打磨（`v002`，對齊 `webapp-kit` `d6540e5`）
+- **Design Tokens 與無障礙**：補齊 `--line`、`--tap-min: 44px`、全域 `:focus-visible`、主要互動控制項 ≥ `44×44px`、`@media (prefers-reduced-motion: reduce)`；修正 `--muted`（`#6e6a61` → `#59554d`，`6.01:1` on `--surface-2`）與棋盤座標（`#4a361a`，`6.43:1`）達 WCAG AA。
+- **R053 分享與微互動**：保留右上 `#quickShareBtn` 開啟 `#shareDialog`；於 `#shareDialog` 頂端新增 `#nativeShareBtn`，終局狀態列新增 `#shareResultBtn`，優先呼叫 `navigator.share`、不支援時降級複製乾淨網址（空棋盤不帶 `?pos=`、`includeRoom: false` 不洩房號）並顯示 1.8s 自動淡出不擠版 Toast。補齊 `og:type`/`og:title`/`og:description`（`index.html` 另含 `og:url`/`og:image`）、`?` 開說明與 `Esc` 關錯誤橫幅、`aria-current="step"` 與 18 語系 `aria-label`/`title`。
+- **視覺質感打磨**：SVG 棋盤新增自含漸層 `<defs>`（榧木紋理盤面、霧面黑子／蛤白子立體漸層與柔化接觸陰影），`#versions` 歷史版本摺疊區與錯誤橫幅風格統一。
+- **CI 與煙霧測試**：新增 `.github/workflows/verify.yml`（執行 `verify.mjs`、`audit-go.mjs`、`tools/smoke.mjs` 與發布後遠端煙霧檢查）與 `tools/smoke.mjs`。
 
 ## 本機預覽、測試、建置及發布指令
-- 區網預覽：`node tools/preview.mjs 4192 --lan 192.168.1.25`（已啟動：`http://192.168.1.25:4192`）
 - 離線打包：`node tools/offline.mjs`
 - 規範驗證：`node --test tools/verify.mjs`（11/11 PASS）
-- 6 道品質驗收：`node tools/audit-go.mjs` + `node tools/audit-mutation.mjs`（12/12 KILLED）
-- 分級校準：`node tools/calibrate-levels.mjs 20`
+- 引擎／不變量／戰術／P2P：`node tools/audit-go.mjs`（Gates 1, 2, 3, 5 PASS）
+- 隔離突變測試：`node tools/audit-mutation.mjs`（`v001` 已驗 12/12 KILLED）
+- 分級校準：`node tools/calibrate-levels.mjs 20`（`v001` 已驗 L1–L6 階梯單調）
+- 區網預覽：`node tools/preview.mjs 4192 --lan 192.168.1.25`
+- CI 瀏覽器煙霧測試：`node tools/smoke.mjs`（需先安裝 Playwright）
 
-## 已測項目與結果、實機待測項目
-- Gate 1（獨立 Reference Model 差分）：1,200 局 / 60,291 手 / 855 提子 / 0 差異 PASS。
-- Gate 2（不變量、Undo/Redo、SGF 往返、D4 8 對稱）：PASS。
-- Gate 3（12 題經典題庫 legality、L3–L6 叫吃／逃子 0% 漏殺、`opponentLevel` 單調）：PASS。
-- Gate 4（隔離環境 12 題定向突變）：12/12 (100% KILLED) PASS。
-- Gate 5（P2P 故障注入與死子共識驗證）：PASS。
-- Gate 6（`verify.mjs` 11/11 + 桌機 `1280×800` & 手機 `390×844` 實機瀏覽器 E2E）：0 錯誤、0px 溢出、QR `<svg>` 188×188 實機渲染 PASS。
-- L1–L6 校準：L2vL1 90%、L3vL2 85%、L4vL3 90%、L5vL4 70%、L6vL5 75%；L4–L6 100% 確定性；P95 延遲 L1–L5 ≤ 50.4ms、L6 172.8ms。
+## GitHub 儲存庫、分支、Pages 來源與狀態
+- 分支：`main`（本機獨立儲存庫）。
+- 遠端：`origin` **尚未建立（`remote_pending`）**（前次紀錄因 GitHub `createRepository` 速率限制暫緩）。待額度冷卻後建立 `peterkuo/go-9x9`、推送 `main`、啟用 Pages 並同步 `webApps` 公開目錄。
 
-## 下一步
-- 等待使用者於 `http://192.168.1.25:4192` 試玩確認並明確指示「發布」後，再執行 `git init`、首次提交、`gh` 推送與 `webApps` 公開目錄登記。
+## 已測項目與結果（`v002`）
+- `node --check` 全部 12 支 JS ＋ `tools/smoke.mjs`：PASS。
+- `index.html`（157 IDs）與 `offline.html`（149 IDs）：0 重複 `id`。
+- `node --test tools/verify.mjs`：**11/11 PASS**。
+- `node tools/audit-go.mjs`：**Gates 1–3 & 5 PASS**（1,200 局 / 60,291 手 / 0 差異）。
+- 無頭 Edge CDP 煙霧測試：**33/33 PASS**（桌機 `1280×800`＋手機 `390×844` `en`/`zh-TW`/`ar` RTL＋離線單檔 `file://`；0 console/pageerror、0 失敗請求、0px 水平溢位、主要按鍵 ≥ 44×44px、R053 乾淨網址與 1.8s Toast、QR `<svg>` 188×188、`?` 快捷鍵、`history` v001、`localStorage` schema v1 還原與損毀 JSON 降級、錯誤逃生橫幅）。
+
+## 已知限制與下一步
+- `origin` 遠端尚未建立（`remote_pending`），本輪保留本機 `v002` commit，**未修改 `webApps` 公開清單**。
+- 線上 P2P 雙人悔棋目前仍停用按鈕，待後續實機雙裝置 P2P 測試補齊雙方同意制 `undo_req`/`undo_resp`。
+- 下一步：建立 GitHub `origin` 遠端並推送 `main`（觸發 `.github/workflows/verify.yml`），再由協調者統一批次同步 `webApps` 清單，並視需要將 `go-9x9` UI 單向同步至 `go-9x9-master`。
