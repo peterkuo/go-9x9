@@ -12,7 +12,7 @@
 - 核心模組：`engine.js`（規則與 SGF/文字編解碼）、`ai.js`（MCTS+RAVE+戰術護欄）、`classics.js`（12 題題庫）、`pvp.js`（PeerJS WebRTC P2P）、`qr.js`、`locales.js`（18 語系）、`app.js`、`style.css`。
 - **偏好儲存（`v002`）**：單一版本化 JSON 鍵 `go-9x9.prefs`（`schemaVersion: 1`，含語系、難度、貼目、評估強度），自動相容遷移舊鍵；損毀 JSON 或越界值安全降級不白屏。所有 `localStorage` 存取僅用 `getItem`/`setItem`/`removeItem` 並包 `try/catch`，相容 `history.mjs` 舊版儲存隔離。
 - **錯誤逃生出口**：監聽 `window` `error`/`unhandledrejection`，異常時顯示低調固定橫幅（重載／重設設定並重載／關閉提示），正常遊玩零干擾；重載使用 `history.go(0)` 以符合離線單檔規範。
-- **目前版本**：`v002`（本機已提交；上一版 `v001`（`6a6e20b`）已封存至 `history/v001.html` 與 `history/index.json`）。
+- **目前版本**：`v003`（依 `docs/REVIEW.md` 完成 Top 3 與關鍵 Bug 修繕；`v001`（`6a6e20b`）已封存至 `history/v001.html` 與 `history/index.json`）。
 - **四層知識庫**：已升級至四層結構 [docs/KNOWLEDGE.md](KNOWLEDGE.md)。
 
 ## R2 規範升級與 UI 打磨（`v002`，對齊 `webapp-kit` `d6540e5`）
@@ -51,3 +51,10 @@
 - **正式網址 / Pages**：[https://peterkuo.github.io/go-9x9/](https://peterkuo.github.io/go-9x9/)（`main` / `/` 已啟用）
 - **交付版本**：`v002`（程式提交 `60e510c691cffcf2c7fd59b04ea99063297a197e`，純交接紀錄不升版）
 - **公開目錄佇列**：已投遞進 `webapp-kit` `directory-queue`，待全批補推完成後合批同步至 `webApps`。
+
+## 審查修繕紀錄（`v003`，2026-12-26）
+- **主頁減法與符號防破圖**：`#playBar` 精簡為兩列（列 1：悔棋／前進／停著／評估；列 2：新一局／模式），將 `#evalStrengthSelect` 移入 `#helpDialog`、`#swapBtn` 移入 `#modesDialog`；停著與打譜控制符號改為單色 inline `<svg>`；`#statusMeta` 與 `#scoringScoreLine` 補上 `tabular-nums`。
+- **合併分享／SGF 彈窗與修分享烏龍**：刪除獨立 `#ioDialog` 與 `#modesDialog` 內重複的 `#notationModeBtn`，將 SGF／文字棋譜匯出與匯入折疊進 `#shareDialog`（`#sgfIoDetails`）；修正 `#showQrBtn` 傳入 `includeRoom: false`；`#setupShareBtn` 與 `#studyShareBtn` 改走 R053 原生 `shareLink`。
+- **P2P 同步、重連與同意制悔棋**：`pvp.js` 實作 `guestReconnectTimer` 指數退避自動重連；`spectate_init`／`sync` 補齊 `finished`（`score`／`resign`／`timeout`）終局同步；實作線上雙人同意制悔棋（`undo_req`／`undo_resp`）。
+- **體驗與防呆（含 R099）**：`ai.js` 新增 CSP 安全的時間切片非同步 `evaluateMovesAsync` 並於計算期間顯示「評估中…」消除主線凍結；詰棋「猜下一手」答對後 280ms 自動應手、答錯顯示 500ms 紅圈；擺殘局開局前攔截零氣死子並於循環切換鍵加上 `↻`；認輸與清空殘局盤面加入二次點擊防誤觸確認。
+- **驗證結果（`v003`）**：`node tools/offline.mjs` 重建離線單檔、`node --test tools/verify.mjs` **11/11 PASS**、`node tools/audit-go.mjs` **Gates 1–3 & 5 PASS**、`stability-lint.mjs` **0 error / 0 warn**、`stability-smoke.mjs` **5/5 gates PASS**。

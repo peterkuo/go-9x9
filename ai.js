@@ -624,30 +624,29 @@ const GoAI = (() => {
     return best;
   }
 
-  // Run MCTS+RAVE search from state with fixed playout count & optional time cap
-  function runMCTS(state, playouts, opts) {
+  // Create an incremental MCTS+RAVE session (supports both synchronous run and async time-slicing)
+  function createMCTSSession(state, playouts, opts) {
     const o = opts || {};
     const rng = o.deterministic ? makeRng(stateSeed(state)) : (o.rng || Math.random);
     const rootColor = state.turn;
     const root = createNode(PASS, null, E.opponent(rootColor), 1);
     expandNode(root, state.board, rootColor, state.koPoint, state);
 
-    if (!root.children || root.children.length === 0) {
-      return { root, candidates: [] };
-    }
-
     const amaf = new Uint8Array(CELLS);
     const pathMoves = new Int8Array(128);
     const pathColors = new Uint8Array(128);
+    const boardSnap = new Uint8Array(state.board);
+    const koSnap = state.koPoint;
+    const passSnap = state.consecutivePasses;
+    const komiSnap = state.komi;
     const startTime = o.maxTimeMs ? Date.now() : 0;
+    let iter = 0;
 
-    for (let iter = 0; iter < playouts; iter++) {
-      if (o.maxTimeMs && (iter & 31) === 31 && Date.now() - startTime >= o.maxTimeMs) break;
-
-      const board = new Uint8Array(state.board);
+    function stepOne() {
+      const board = new Uint8Array(boardSnap);
       let turn = rootColor;
-      let ko = state.koPoint;
-      let passes = state.consecutivePasses;
+      let ko = koSnap;
+      let passes = passSnap;
       let node = root;
       let depth = 0;
       amaf.fill(0);
@@ -658,7 +657,6 @@ const GoAI = (() => {
         if (!ch) break;
         const res = fastPlay(board, ch.move, turn, ko);
         if (!res.ok) {
-          // Prune illegal child (e.g. suicide or ko in deeper node)
           const idxInParent = node.children.indexOf(ch);
           if (idxInParent >= 0) node.children.splice(idxInParent, 1);
           continue;
@@ -685,8 +683,8 @@ const GoAI = (() => {
 
       // 3. Rollout
       const sim = passes >= 2
-        ? (() => { const d = fastAreaDiff(board, state.komi); return { diff: d, winner: d > 0 ? BLACK : WHITE }; })()
-        : runPlayout(board, turn, ko, state.komi, rng, amaf, 95);
+        ? (() => { const d = fastAreaDiff(board, komiSnap); return { diff: d, winner: d > 0 ? BLACK : WHITE }; })()
+        : runPlayout(board, turn, ko, komiSnap, rng, amaf, 95);
 
       // 4. Backpropagation + RAVE update
       let cur = node;
@@ -709,23 +707,46 @@ const GoAI = (() => {
         }
         cur = cur.parent;
       }
+      iter++;
     }
 
-    const candidates = root.children
-      .filter(c => c.visits > 0)
-      .map(c => ({
-        idx: c.move,
-        r: c.move === PASS ? -1 : Math.floor(c.move / SIZE),
-        c: c.move === PASS ? -1 : c.move % SIZE,
-        pass: c.move === PASS,
-        visits: c.visits,
-        winRate: c.wins / c.visits,
-        scoreDiff: Math.round((c.scoreSum / c.visits) * 10) / 10,
-        prior: c.prior
-      }))
-      .sort((a, b) => b.visits - a.visits || b.winRate - a.winRate || a.idx - b.idx);
+    function runChunk(sliceMs) {
+      if (!root.children || root.children.length === 0) return true;
+      const sliceStart = sliceMs ? Date.now() : 0;
+      while (iter < playouts) {
+        stepOne();
+        if (o.maxTimeMs && (iter & 31) === 31 && Date.now() - startTime >= o.maxTimeMs) return true;
+        if (sliceMs && (iter & 15) === 15 && Date.now() - sliceStart >= sliceMs) return false;
+      }
+      return true;
+    }
 
-    return { root, candidates };
+    function finish() {
+      if (!root.children || root.children.length === 0) return { root, candidates: [] };
+      const candidates = root.children
+        .filter(c => c.visits > 0)
+        .map(c => ({
+          idx: c.move,
+          r: c.move === PASS ? -1 : Math.floor(c.move / SIZE),
+          c: c.move === PASS ? -1 : c.move % SIZE,
+          pass: c.move === PASS,
+          visits: c.visits,
+          winRate: c.wins / c.visits,
+          scoreDiff: Math.round((c.scoreSum / c.visits) * 10) / 10,
+          prior: c.prior
+        }))
+        .sort((a, b) => b.visits - a.visits || b.winRate - a.winRate || a.idx - b.idx);
+      return { root, candidates };
+    }
+
+    return { runChunk, finish };
+  }
+
+  // Run MCTS+RAVE search from state with fixed playout count & optional time cap
+  function runMCTS(state, playouts, opts) {
+    const sess = createMCTSSession(state, playouts, opts);
+    sess.runChunk(0);
+    return sess.finish();
   }
 
   // Should AI pass? Only pass when opponent just passed and we are clearly ahead, or board is settled
@@ -889,17 +910,7 @@ const GoAI = (() => {
     return pool[0];
   }
 
-  function evaluateMoves(state, topK = 5, opts) {
-    if (state.status !== 'playing') return [];
-    const o = opts || {};
-    const playouts = o.playouts || (o.timeMs >= 800 ? 2200 : o.timeMs >= 400 ? 1200 : 650);
-    const oppLevel = o.opponentLevel || 6;
-
-    const { candidates } = runMCTS(state, playouts, {
-      deterministic: true,
-      maxTimeMs: o.timeMs || 1200
-    });
-
+  function formatEvalCandidates(state, candidates, topK, oppLevel) {
     const filtered = state.history.length < 20
       ? candidates.filter(c => !c.pass)
       : candidates;
@@ -915,6 +926,54 @@ const GoAI = (() => {
       winRate: adjustWinRateForOpponent(c.winRate, oppLevel),
       scoreDiff: c.scoreDiff
     }));
+  }
+
+  function evaluateMoves(state, topK = 5, opts) {
+    if (state.status !== 'playing') return [];
+    const o = opts || {};
+    const playouts = o.playouts || (o.timeMs >= 800 ? 2200 : o.timeMs >= 400 ? 1200 : 650);
+    const oppLevel = o.opponentLevel || 6;
+
+    const { candidates } = runMCTS(state, playouts, {
+      deterministic: true,
+      maxTimeMs: o.timeMs || 1200
+    });
+    return formatEvalCandidates(state, candidates, topK, oppLevel);
+  }
+
+  // Non-blocking time-sliced evaluation (CSP-safe in offline archives; returns a cancel function)
+  function evaluateMovesAsync(state, topK = 5, opts, onDone) {
+    if (state.status !== 'playing') {
+      if (onDone) onDone([]);
+      return () => {};
+    }
+    const o = opts || {};
+    const playouts = o.playouts || (o.timeMs >= 800 ? 2200 : o.timeMs >= 400 ? 1200 : 650);
+    const oppLevel = o.opponentLevel || 6;
+    const sliceMs = o.sliceMs || 28;
+    const sess = createMCTSSession(state, playouts, {
+      deterministic: true,
+      maxTimeMs: o.timeMs || 1200
+    });
+    let cancelled = false;
+    let timer = null;
+
+    function tick() {
+      if (cancelled) return;
+      const done = sess.runChunk(sliceMs);
+      if (cancelled) return;
+      if (done) {
+        const { candidates } = sess.finish();
+        if (onDone) onDone(formatEvalCandidates(state, candidates, topK, oppLevel));
+      } else {
+        timer = setTimeout(tick, 0);
+      }
+    }
+    timer = setTimeout(tick, 0);
+    return () => {
+      cancelled = true;
+      if (timer) { clearTimeout(timer); timer = null; }
+    };
   }
 
   // Estimate dead stones at scoring time using Monte Carlo ownership rollouts
@@ -967,6 +1026,7 @@ const GoAI = (() => {
     LEVEL_CONFIG,
     chooseMove,
     evaluateMoves,
+    evaluateMovesAsync,
     estimateDeadStones,
     evaluateTacticalMove,
     adjustWinRateForOpponent,

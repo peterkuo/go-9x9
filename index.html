@@ -106,25 +106,14 @@
           <span class="btn-icon" aria-hidden="true">↷</span>
           <span class="btn-label" data-text="redo">Forward</span>
         </button>
-        <button id="swapBtn" type="button">
-          <span class="btn-icon" aria-hidden="true">⇅</span>
-          <span class="btn-label" data-text="swapSides">Swap</span>
-        </button>
         <button id="passBtn" type="button">
-          <span class="btn-icon" aria-hidden="true">⏭</span>
+          <span class="btn-icon" aria-hidden="true"><svg viewBox="0 0 16 16" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M2.5 3.2v9.6L9.5 8 2.5 3.2zM11 3.2h2v9.6h-2V3.2z"/></svg></span>
           <span class="btn-label" data-text="passMove">Pass</span>
         </button>
-      </div>
-      <div id="evalSlot" class="eval-slot is-pair">
         <button id="evalBtn" type="button" aria-pressed="false">
           <span class="btn-icon" aria-hidden="true">◎</span>
           <span class="btn-label" data-text="evaluate">Evaluate</span>
         </button>
-        <select id="evalStrengthSelect" class="eval-mini-sel" aria-label="Evaluation strength">
-          <option value="fast" data-text="evalFast">Fast</option>
-          <option value="deep" data-text="evalDeep" selected>Deep</option>
-          <option value="ultra" data-text="evalUltra">Maximum</option>
-        </select>
       </div>
       <div id="bottomEndSlot" class="end-slot">
         <button id="newGameQuickBtn" type="button" aria-haspopup="dialog">
@@ -167,19 +156,19 @@
       <div id="studyMoves" class="study-moves" role="listbox" aria-label="Move list"></div>
       <div class="study-controls">
         <button id="studyFirstBtn" type="button" aria-label="Start">
-          <span class="btn-icon" aria-hidden="true">⏮</span>
+          <span class="btn-icon" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M3 3.2h2v9.6H3V3.2zM13.5 3.2L6.5 8l7 4.8V3.2z"/></svg></span>
           <span class="btn-label" data-text="studyStartChip">Start</span>
         </button>
         <button id="studyPrevBtn" type="button" aria-label="Previous">
-          <span class="btn-icon" aria-hidden="true">◀</span>
+          <span class="btn-icon" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M11.5 3.2L4.5 8l7 4.8V3.2z"/></svg></span>
           <span class="btn-label" data-text="studyPrev">Prev</span>
         </button>
         <button id="studyPlayBtn" type="button" aria-pressed="false" aria-label="Play">
-          <span class="btn-icon" aria-hidden="true">▶</span>
+          <span class="btn-icon" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M4.5 3.2v9.6L12 8 4.5 3.2z"/></svg></span>
           <span class="btn-label" id="studyPlayLabel" data-text="studyPlay">Play</span>
         </button>
         <button id="studyNextBtn" type="button" aria-label="Next">
-          <span class="btn-icon" aria-hidden="true">▶|</span>
+          <span class="btn-icon" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M2.5 3.2v9.6L9.5 8 2.5 3.2zM11 3.2h2v9.6h-2V3.2z"/></svg></span>
           <span class="btn-label" data-text="studyNext">Next</span>
         </button>
         <button id="studyEvalBtn" type="button" aria-pressed="false">
@@ -208,6 +197,14 @@
     <p data-text="rulesDesc1"></p>
     <p data-text="rulesDesc2"></p>
     <p data-text="evalExplain"></p>
+    <div class="help-setting-row">
+      <label for="evalStrengthSelect" data-text="evalStrengthLabel">Evaluation strength</label>
+      <select id="evalStrengthSelect" aria-label="Evaluation strength">
+        <option value="fast" data-text="evalFast">Fast</option>
+        <option value="deep" data-text="evalDeep" selected>Deep</option>
+        <option value="ultra" data-text="evalUltra">Maximum</option>
+      </select>
+    </div>
     <!-- web:install -->
     <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
     <p data-text="browserUpdates"></p>
@@ -285,13 +282,13 @@
         <strong data-text="endgameMode">Endgame / Tsumego setup</strong>
         <span data-text="endgameDesc">Place stones freely, set turn &amp; komi, share via QR, or play from here</span>
       </button>
+      <button id="swapBtn" type="button" class="menu-item">
+        <strong data-text="swapSides">Swap</strong>
+        <span data-text="swapSidesDesc">Switch which side you play or flip the current turn</span>
+      </button>
       <button id="ioModeBtn" type="button" class="menu-item">
         <strong data-text="ioTitle">Save / load SGF &amp; notation</strong>
         <span data-text="ioDesc">Export SGF/text or paste SGF, coordinates, board code, or share URL</span>
-      </button>
-      <button id="notationModeBtn" type="button" class="menu-item">
-        <strong data-text="shareTitle">Share &amp; notation</strong>
-        <span data-text="shareDesc">Share board image, QR code, position link, or copy SGF notation</span>
       </button>
       <button id="resignMenuBtn" type="button" class="menu-item danger-menu-item">
         <strong data-text="resignBtn">Resign</strong>
@@ -310,39 +307,7 @@
     <div id="studyList" class="study-list"></div>
   </dialog>
 
-  <!-- Save / Load SGF & Notation Dialog -->
-  <dialog id="ioDialog" aria-labelledby="ioDialogTitle">
-    <form method="dialog" class="dialog-head">
-      <h2 id="ioDialogTitle" data-text="ioTitle">Save / load SGF &amp; notation</h2>
-      <button type="submit" class="icon-close" aria-label="Close">×</button>
-    </form>
-    <div class="export-grid">
-      <button id="ioCopySgfBtn" type="button" class="export-card">
-        <strong data-text="copySgf">Copy SGF</strong>
-        <span data-text="copySgfDesc">Standard Smart Game Format</span>
-      </button>
-      <button id="ioCopyMovesBtn" type="button" class="export-card">
-        <strong data-text="copyNotation">Copy text notation</strong>
-        <span data-text="copyNotationDesc">Readable coordinate list</span>
-      </button>
-      <button id="ioDownloadSgfBtn" type="button" class="export-card">
-        <strong data-text="ioDownloadSgf">Download .sgf</strong>
-        <span data-text="ioDownloadSgfDesc">Standard SGF file</span>
-      </button>
-      <button id="ioDownloadTxtBtn" type="button" class="export-card">
-        <strong data-text="ioDownloadTxt">Download .txt</strong>
-        <span data-text="ioDownloadTxtDesc">Plain text notation</span>
-      </button>
-    </div>
-    <div class="io-import-section">
-      <h3 data-text="ioImportTitle">Import SGF / notation / position</h3>
-      <p class="muted" data-text="ioImportHint">Paste SGF (;GM[1]SZ[9]...), coordinates (E5 C5 PASS), board code, or share URL.</p>
-      <textarea id="ioImportInput" class="io-textarea" rows="4" spellcheck="false" dir="ltr"></textarea>
-      <button id="ioImportBtn" type="button" class="primary-btn full-btn" data-text="ioImportBtn">Load SGF / board</button>
-    </div>
-  </dialog>
-
-  <!-- Share & Notation Dialog -->
+  <!-- Share & Notation Dialog (unified share + SGF import/export) -->
   <dialog id="shareDialog" aria-labelledby="shareDialogTitle">
     <form method="dialog" class="dialog-head">
       <h2 id="shareDialogTitle" data-text="shareTitle">Share &amp; notation</h2>
@@ -372,11 +337,36 @@
         <strong data-text="copyPositionUrl">Copy position link</strong>
         <span data-text="copyPositionUrlDesc">Opens at this exact move</span>
       </button>
-      <button id="copyNotationBtn" type="button" class="export-card export-card-wide">
-        <strong data-text="copySgf">Copy SGF</strong>
-        <span data-text="copySgfDesc">Standard Smart Game Format (SZ[9], KM, moves)</span>
-      </button>
     </div>
+    <details id="sgfIoDetails" class="sgf-io-details">
+      <summary data-text="ioTitle">Save / load SGF &amp; notation</summary>
+      <div class="sgf-io-body">
+        <div class="export-grid">
+          <button id="ioCopySgfBtn" type="button" class="export-card">
+            <strong data-text="copySgf">Copy SGF</strong>
+            <span data-text="copySgfDesc">Standard Smart Game Format</span>
+          </button>
+          <button id="ioCopyMovesBtn" type="button" class="export-card">
+            <strong data-text="copyNotation">Copy text notation</strong>
+            <span data-text="copyNotationDesc">Readable coordinate list</span>
+          </button>
+          <button id="ioDownloadSgfBtn" type="button" class="export-card">
+            <strong data-text="ioDownloadSgf">Download .sgf</strong>
+            <span data-text="ioDownloadSgfDesc">Standard SGF file</span>
+          </button>
+          <button id="ioDownloadTxtBtn" type="button" class="export-card">
+            <strong data-text="ioDownloadTxt">Download .txt</strong>
+            <span data-text="ioDownloadTxtDesc">Plain text notation</span>
+          </button>
+        </div>
+        <div class="io-import-section">
+          <h3 data-text="ioImportTitle">Import SGF / notation / position</h3>
+          <p class="muted" data-text="ioImportHint">Paste SGF (;GM[1]SZ[9]...), coordinates (E5 C5 PASS), board code, or share URL.</p>
+          <textarea id="ioImportInput" class="io-textarea" rows="4" spellcheck="false" dir="ltr"></textarea>
+          <button id="ioImportBtn" type="button" class="primary-btn full-btn" data-text="ioImportBtn">Load SGF / board</button>
+        </div>
+      </div>
+    </details>
   </dialog>
 
   <!-- QR Code Popup Dialog -->

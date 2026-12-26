@@ -181,6 +181,10 @@ select, button, input, textarea {
   color: var(--muted);
 }
 
+#statusMeta, #scoringScoreLine {
+  font-variant-numeric: tabular-nums;
+}
+
 .captures-pill {
   font-size: 0.82rem;
   font-variant-numeric: tabular-nums;
@@ -311,13 +315,12 @@ select, button, input, textarea {
   gap: 8px;
 }
 
-.move-slot, .eval-slot, .end-slot {
+.move-slot, .end-slot {
   display: grid;
   gap: 6px;
   min-width: 0;
 }
 .move-slot-go { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.eval-slot.is-pair { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
 .end-slot { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
 .action-bar button, .action-bar select,
@@ -351,6 +354,22 @@ select, button, input, textarea {
   background: var(--accent);
   color: var(--accent-ink);
   border-color: var(--accent);
+}
+
+.btn-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.btn-icon svg { display: block; }
+
+@keyframes evalPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.42; }
+}
+.is-computing .btn-icon {
+  animation: evalPulse 0.9s ease-in-out infinite;
 }
 
 .btn-label {
@@ -479,6 +498,26 @@ dialog::backdrop { background: rgba(25, 24, 20, 0.45); }
 
 #helpDialog h3 { font-size: 0.96rem; margin: 14px 0 6px; }
 #helpDialog p { margin: 0 0 10px; font-size: 0.9rem; }
+.help-setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 8px 0 12px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+}
+.help-setting-row label { font-size: 0.9rem; font-weight: 600; }
+.help-setting-row select {
+  min-height: var(--tap-min);
+  padding: 0 10px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-size: 0.88rem;
+}
 #update, #offline {
   display: inline-flex;
   align-items: center;
@@ -644,6 +683,26 @@ dialog::backdrop { background: rgba(25, 24, 20, 0.45); }
 }
 #nativeShareBtn span { color: rgba(247, 245, 238, 0.88); }
 #nativeShareBtn:hover { background: #2d473c; border-color: #2d473c; }
+
+.sgf-io-details {
+  margin-top: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+}
+.sgf-io-details summary {
+  cursor: pointer;
+  min-height: var(--tap-min);
+  padding: 10px 12px;
+  font-weight: 600;
+  font-size: 0.92rem;
+  display: flex;
+  align-items: center;
+}
+.sgf-io-details[open] summary { border-bottom: 1px solid var(--line); }
+.sgf-io-body { padding: 12px; }
+.sgf-io-body .export-card { background: var(--surface); }
+.sgf-io-body .io-import-section h3 { font-size: 0.92rem; margin: 0; }
 
 .io-import-section { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
 .io-textarea {

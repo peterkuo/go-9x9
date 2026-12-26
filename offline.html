@@ -195,6 +195,10 @@ select, button, input, textarea {
   color: var(--muted);
 }
 
+#statusMeta, #scoringScoreLine {
+  font-variant-numeric: tabular-nums;
+}
+
 .captures-pill {
   font-size: 0.82rem;
   font-variant-numeric: tabular-nums;
@@ -325,13 +329,12 @@ select, button, input, textarea {
   gap: 8px;
 }
 
-.move-slot, .eval-slot, .end-slot {
+.move-slot, .end-slot {
   display: grid;
   gap: 6px;
   min-width: 0;
 }
 .move-slot-go { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.eval-slot.is-pair { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
 .end-slot { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
 .action-bar button, .action-bar select,
@@ -365,6 +368,22 @@ select, button, input, textarea {
   background: var(--accent);
   color: var(--accent-ink);
   border-color: var(--accent);
+}
+
+.btn-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.btn-icon svg { display: block; }
+
+@keyframes evalPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.42; }
+}
+.is-computing .btn-icon {
+  animation: evalPulse 0.9s ease-in-out infinite;
 }
 
 .btn-label {
@@ -493,6 +512,26 @@ dialog::backdrop { background: rgba(25, 24, 20, 0.45); }
 
 #helpDialog h3 { font-size: 0.96rem; margin: 14px 0 6px; }
 #helpDialog p { margin: 0 0 10px; font-size: 0.9rem; }
+.help-setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 8px 0 12px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+}
+.help-setting-row label { font-size: 0.9rem; font-weight: 600; }
+.help-setting-row select {
+  min-height: var(--tap-min);
+  padding: 0 10px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-size: 0.88rem;
+}
 #update, #offline {
   display: inline-flex;
   align-items: center;
@@ -658,6 +697,26 @@ dialog::backdrop { background: rgba(25, 24, 20, 0.45); }
 }
 #nativeShareBtn span { color: rgba(247, 245, 238, 0.88); }
 #nativeShareBtn:hover { background: #2d473c; border-color: #2d473c; }
+
+.sgf-io-details {
+  margin-top: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+}
+.sgf-io-details summary {
+  cursor: pointer;
+  min-height: var(--tap-min);
+  padding: 10px 12px;
+  font-weight: 600;
+  font-size: 0.92rem;
+  display: flex;
+  align-items: center;
+}
+.sgf-io-details[open] summary { border-bottom: 1px solid var(--line); }
+.sgf-io-body { padding: 12px; }
+.sgf-io-body .export-card { background: var(--surface); }
+.sgf-io-body .io-import-section h3 { font-size: 0.92rem; margin: 0; }
 
 .io-import-section { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
 .io-textarea {
@@ -914,25 +973,14 @@ dialog::backdrop { background: rgba(25, 24, 20, 0.45); }
           <span class="btn-icon" aria-hidden="true">↷</span>
           <span class="btn-label" data-text="redo">Forward</span>
         </button>
-        <button id="swapBtn" type="button">
-          <span class="btn-icon" aria-hidden="true">⇅</span>
-          <span class="btn-label" data-text="swapSides">Swap</span>
-        </button>
         <button id="passBtn" type="button">
-          <span class="btn-icon" aria-hidden="true">⏭</span>
+          <span class="btn-icon" aria-hidden="true"><svg viewBox="0 0 16 16" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M2.5 3.2v9.6L9.5 8 2.5 3.2zM11 3.2h2v9.6h-2V3.2z"/></svg></span>
           <span class="btn-label" data-text="passMove">Pass</span>
         </button>
-      </div>
-      <div id="evalSlot" class="eval-slot is-pair">
         <button id="evalBtn" type="button" aria-pressed="false">
           <span class="btn-icon" aria-hidden="true">◎</span>
           <span class="btn-label" data-text="evaluate">Evaluate</span>
         </button>
-        <select id="evalStrengthSelect" class="eval-mini-sel" aria-label="Evaluation strength">
-          <option value="fast" data-text="evalFast">Fast</option>
-          <option value="deep" data-text="evalDeep" selected>Deep</option>
-          <option value="ultra" data-text="evalUltra">Maximum</option>
-        </select>
       </div>
       <div id="bottomEndSlot" class="end-slot">
         <button id="newGameQuickBtn" type="button" aria-haspopup="dialog">
@@ -975,19 +1023,19 @@ dialog::backdrop { background: rgba(25, 24, 20, 0.45); }
       <div id="studyMoves" class="study-moves" role="listbox" aria-label="Move list"></div>
       <div class="study-controls">
         <button id="studyFirstBtn" type="button" aria-label="Start">
-          <span class="btn-icon" aria-hidden="true">⏮</span>
+          <span class="btn-icon" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M3 3.2h2v9.6H3V3.2zM13.5 3.2L6.5 8l7 4.8V3.2z"/></svg></span>
           <span class="btn-label" data-text="studyStartChip">Start</span>
         </button>
         <button id="studyPrevBtn" type="button" aria-label="Previous">
-          <span class="btn-icon" aria-hidden="true">◀</span>
+          <span class="btn-icon" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M11.5 3.2L4.5 8l7 4.8V3.2z"/></svg></span>
           <span class="btn-label" data-text="studyPrev">Prev</span>
         </button>
         <button id="studyPlayBtn" type="button" aria-pressed="false" aria-label="Play">
-          <span class="btn-icon" aria-hidden="true">▶</span>
+          <span class="btn-icon" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M4.5 3.2v9.6L12 8 4.5 3.2z"/></svg></span>
           <span class="btn-label" id="studyPlayLabel" data-text="studyPlay">Play</span>
         </button>
         <button id="studyNextBtn" type="button" aria-label="Next">
-          <span class="btn-icon" aria-hidden="true">▶|</span>
+          <span class="btn-icon" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M2.5 3.2v9.6L9.5 8 2.5 3.2zM11 3.2h2v9.6h-2V3.2z"/></svg></span>
           <span class="btn-label" data-text="studyNext">Next</span>
         </button>
         <button id="studyEvalBtn" type="button" aria-pressed="false">
@@ -1016,6 +1064,14 @@ dialog::backdrop { background: rgba(25, 24, 20, 0.45); }
     <p data-text="rulesDesc1"></p>
     <p data-text="rulesDesc2"></p>
     <p data-text="evalExplain"></p>
+    <div class="help-setting-row">
+      <label for="evalStrengthSelect" data-text="evalStrengthLabel">Evaluation strength</label>
+      <select id="evalStrengthSelect" aria-label="Evaluation strength">
+        <option value="fast" data-text="evalFast">Fast</option>
+        <option value="deep" data-text="evalDeep" selected>Deep</option>
+        <option value="ultra" data-text="evalUltra">Maximum</option>
+      </select>
+    </div>
     <p data-text="fixedVersion"></p>
     <footer>
       <p data-text="author"></p>
@@ -1093,13 +1149,13 @@ SOFTWARE.</pre></details>
         <strong data-text="endgameMode">Endgame / Tsumego setup</strong>
         <span data-text="endgameDesc">Place stones freely, set turn &amp; komi, share via QR, or play from here</span>
       </button>
+      <button id="swapBtn" type="button" class="menu-item">
+        <strong data-text="swapSides">Swap</strong>
+        <span data-text="swapSidesDesc">Switch which side you play or flip the current turn</span>
+      </button>
       <button id="ioModeBtn" type="button" class="menu-item">
         <strong data-text="ioTitle">Save / load SGF &amp; notation</strong>
         <span data-text="ioDesc">Export SGF/text or paste SGF, coordinates, board code, or share URL</span>
-      </button>
-      <button id="notationModeBtn" type="button" class="menu-item">
-        <strong data-text="shareTitle">Share &amp; notation</strong>
-        <span data-text="shareDesc">Share board image, QR code, position link, or copy SGF notation</span>
       </button>
       <button id="resignMenuBtn" type="button" class="menu-item danger-menu-item">
         <strong data-text="resignBtn">Resign</strong>
@@ -1118,39 +1174,7 @@ SOFTWARE.</pre></details>
     <div id="studyList" class="study-list"></div>
   </dialog>
 
-  <!-- Save / Load SGF & Notation Dialog -->
-  <dialog id="ioDialog" aria-labelledby="ioDialogTitle">
-    <form method="dialog" class="dialog-head">
-      <h2 id="ioDialogTitle" data-text="ioTitle">Save / load SGF &amp; notation</h2>
-      <button type="submit" class="icon-close" aria-label="Close">×</button>
-    </form>
-    <div class="export-grid">
-      <button id="ioCopySgfBtn" type="button" class="export-card">
-        <strong data-text="copySgf">Copy SGF</strong>
-        <span data-text="copySgfDesc">Standard Smart Game Format</span>
-      </button>
-      <button id="ioCopyMovesBtn" type="button" class="export-card">
-        <strong data-text="copyNotation">Copy text notation</strong>
-        <span data-text="copyNotationDesc">Readable coordinate list</span>
-      </button>
-      <button id="ioDownloadSgfBtn" type="button" class="export-card">
-        <strong data-text="ioDownloadSgf">Download .sgf</strong>
-        <span data-text="ioDownloadSgfDesc">Standard SGF file</span>
-      </button>
-      <button id="ioDownloadTxtBtn" type="button" class="export-card">
-        <strong data-text="ioDownloadTxt">Download .txt</strong>
-        <span data-text="ioDownloadTxtDesc">Plain text notation</span>
-      </button>
-    </div>
-    <div class="io-import-section">
-      <h3 data-text="ioImportTitle">Import SGF / notation / position</h3>
-      <p class="muted" data-text="ioImportHint">Paste SGF (;GM[1]SZ[9]...), coordinates (E5 C5 PASS), board code, or share URL.</p>
-      <textarea id="ioImportInput" class="io-textarea" rows="4" spellcheck="false" dir="ltr"></textarea>
-      <button id="ioImportBtn" type="button" class="primary-btn full-btn" data-text="ioImportBtn">Load SGF / board</button>
-    </div>
-  </dialog>
-
-  <!-- Share & Notation Dialog -->
+  <!-- Share & Notation Dialog (unified share + SGF import/export) -->
   <dialog id="shareDialog" aria-labelledby="shareDialogTitle">
     <form method="dialog" class="dialog-head">
       <h2 id="shareDialogTitle" data-text="shareTitle">Share &amp; notation</h2>
@@ -1180,11 +1204,36 @@ SOFTWARE.</pre></details>
         <strong data-text="copyPositionUrl">Copy position link</strong>
         <span data-text="copyPositionUrlDesc">Opens at this exact move</span>
       </button>
-      <button id="copyNotationBtn" type="button" class="export-card export-card-wide">
-        <strong data-text="copySgf">Copy SGF</strong>
-        <span data-text="copySgfDesc">Standard Smart Game Format (SZ[9], KM, moves)</span>
-      </button>
     </div>
+    <details id="sgfIoDetails" class="sgf-io-details">
+      <summary data-text="ioTitle">Save / load SGF &amp; notation</summary>
+      <div class="sgf-io-body">
+        <div class="export-grid">
+          <button id="ioCopySgfBtn" type="button" class="export-card">
+            <strong data-text="copySgf">Copy SGF</strong>
+            <span data-text="copySgfDesc">Standard Smart Game Format</span>
+          </button>
+          <button id="ioCopyMovesBtn" type="button" class="export-card">
+            <strong data-text="copyNotation">Copy text notation</strong>
+            <span data-text="copyNotationDesc">Readable coordinate list</span>
+          </button>
+          <button id="ioDownloadSgfBtn" type="button" class="export-card">
+            <strong data-text="ioDownloadSgf">Download .sgf</strong>
+            <span data-text="ioDownloadSgfDesc">Standard SGF file</span>
+          </button>
+          <button id="ioDownloadTxtBtn" type="button" class="export-card">
+            <strong data-text="ioDownloadTxt">Download .txt</strong>
+            <span data-text="ioDownloadTxtDesc">Plain text notation</span>
+          </button>
+        </div>
+        <div class="io-import-section">
+          <h3 data-text="ioImportTitle">Import SGF / notation / position</h3>
+          <p class="muted" data-text="ioImportHint">Paste SGF (;GM[1]SZ[9]...), coordinates (E5 C5 PASS), board code, or share URL.</p>
+          <textarea id="ioImportInput" class="io-textarea" rows="4" spellcheck="false" dir="ltr"></textarea>
+          <button id="ioImportBtn" type="button" class="primary-btn full-btn" data-text="ioImportBtn">Load SGF / board</button>
+        </div>
+      </div>
+    </details>
   </dialog>
 
   <!-- QR Code Popup Dialog -->
@@ -1294,7 +1343,7 @@ SOFTWARE.</pre></details>
     </div>
   </div>
 <script>
-const RELEASE = 'v002';
+const RELEASE = 'v003';
 </script>
 <script>
 'use strict';
@@ -1344,9 +1393,13 @@ const baseEn = {
   undo: 'Undo',
   redo: 'Forward',
   swapSides: 'Swap',
+  swapSidesDesc: 'Switch which side you play or flip the current turn',
   passMove: 'Pass',
   resignBtn: 'Resign',
+  resignConfirm: 'Tap again to confirm resign',
   evaluate: 'Evaluate',
+  evalStrengthLabel: 'Evaluation strength',
+  evalComputing: 'Evaluating…',
   evalFast: 'Fast',
   evalDeep: 'Deep',
   evalUltra: 'Maximum',
@@ -1381,8 +1434,10 @@ const baseEn = {
   setupShare: 'Share',
   setupHint: 'Select a brush, then tap intersections on the board.',
   setupClear: 'Clear board',
+  setupClearConfirm: 'Tap again to clear',
   setupCancel: 'Cancel',
   setupStart: 'Start playing',
+  setupZeroLiberty: 'Cannot start: some stones have zero liberties. Remove or add a liberty first.',
   studyStartChip: 'Start',
   studyPrev: 'Prev',
   studyPlay: 'Play',
@@ -1400,6 +1455,8 @@ const baseEn = {
   catTsumego: 'Tsumego',
   catTesuji: 'Tesuji',
   studyGuessRight: 'Correct! That is the book move.',
+  studyGuessReply: 'Opponent replied — your turn to guess!',
+  studyGuessDone: 'Solved! You completed the sequence.',
   studyGuessWrong: 'Not the book move — try again or tap Next.',
   copySgf: 'Copy SGF',
   copySgfDesc: 'Standard Smart Game Format (SZ[9], KM, moves)',
@@ -1443,6 +1500,7 @@ const baseEn = {
   pvpSpectating: 'Watching live match (read-only).',
   pvpSpectators: '{n} watching',
   pvpDisconnected: 'Opponent disconnected.',
+  pvpReconnecting: 'Reconnecting to room…',
   pvpSelfOffline: 'You are offline — check your connection.',
   pvpRoomNotFound: 'Room not found or timed out.',
   pvpAccept: 'Accept',
@@ -1451,6 +1509,10 @@ const baseEn = {
   pvpAssistWaiting: 'Waiting for opponent to accept computer assist…',
   pvpAssistUpdated: 'Computer assist updated: {rule}',
   pvpAssistDeclined: 'Opponent declined computer assist change.',
+  pvpUndoRequest: 'Opponent requests to undo the last move. Accept?',
+  pvpUndoWaiting: 'Waiting for opponent to accept undo…',
+  pvpUndoAccepted: 'Undo accepted.',
+  pvpUndoDeclined: 'Opponent declined undo.',
   pvpYourTurn: 'Your turn',
   pvpOppTurn: 'Opponent\'s turn',
   rulesTitle: 'Rules & Scoring',
@@ -1527,12 +1589,25 @@ const overrides = {
     undo: '悔棋',
     redo: '前進',
     swapSides: '換手',
+    swapSidesDesc: '切換執黑執白，或在雙人模式中切換當前行棋方',
     passMove: '停著',
     resignBtn: '認輸',
+    resignConfirm: '再次點擊確認認輸',
     evaluate: '評估',
+    evalStrengthLabel: '評估強度',
+    evalComputing: '評估中…',
     evalFast: '快速',
     evalDeep: '深度',
     evalUltra: '極限',
+    setupClearConfirm: '再點一次清空',
+    setupZeroLiberty: '無法開局：盤面上有零氣死子，請先移除或補氣。',
+    studyGuessReply: '對手已應手，請猜下一手！',
+    studyGuessDone: '解題完成！已走完所有正解步。',
+    pvpReconnecting: '正在重新連線至房間…',
+    pvpUndoRequest: '對方請求悔棋一步，是否同意？',
+    pvpUndoWaiting: '等待對方同意悔棋…',
+    pvpUndoAccepted: '雙方已同意悔棋。',
+    pvpUndoDeclined: '對方拒絕了悔棋請求。',
     newGameShort: '新一局',
     modesMenu: '模式',
     resumeAiFromHere: '▶ 讓電腦走',
@@ -3698,30 +3773,29 @@ const GoAI = (() => {
     return best;
   }
 
-  // Run MCTS+RAVE search from state with fixed playout count & optional time cap
-  function runMCTS(state, playouts, opts) {
+  // Create an incremental MCTS+RAVE session (supports both synchronous run and async time-slicing)
+  function createMCTSSession(state, playouts, opts) {
     const o = opts || {};
     const rng = o.deterministic ? makeRng(stateSeed(state)) : (o.rng || Math.random);
     const rootColor = state.turn;
     const root = createNode(PASS, null, E.opponent(rootColor), 1);
     expandNode(root, state.board, rootColor, state.koPoint, state);
 
-    if (!root.children || root.children.length === 0) {
-      return { root, candidates: [] };
-    }
-
     const amaf = new Uint8Array(CELLS);
     const pathMoves = new Int8Array(128);
     const pathColors = new Uint8Array(128);
+    const boardSnap = new Uint8Array(state.board);
+    const koSnap = state.koPoint;
+    const passSnap = state.consecutivePasses;
+    const komiSnap = state.komi;
     const startTime = o.maxTimeMs ? Date.now() : 0;
+    let iter = 0;
 
-    for (let iter = 0; iter < playouts; iter++) {
-      if (o.maxTimeMs && (iter & 31) === 31 && Date.now() - startTime >= o.maxTimeMs) break;
-
-      const board = new Uint8Array(state.board);
+    function stepOne() {
+      const board = new Uint8Array(boardSnap);
       let turn = rootColor;
-      let ko = state.koPoint;
-      let passes = state.consecutivePasses;
+      let ko = koSnap;
+      let passes = passSnap;
       let node = root;
       let depth = 0;
       amaf.fill(0);
@@ -3732,7 +3806,6 @@ const GoAI = (() => {
         if (!ch) break;
         const res = fastPlay(board, ch.move, turn, ko);
         if (!res.ok) {
-          // Prune illegal child (e.g. suicide or ko in deeper node)
           const idxInParent = node.children.indexOf(ch);
           if (idxInParent >= 0) node.children.splice(idxInParent, 1);
           continue;
@@ -3759,8 +3832,8 @@ const GoAI = (() => {
 
       // 3. Rollout
       const sim = passes >= 2
-        ? (() => { const d = fastAreaDiff(board, state.komi); return { diff: d, winner: d > 0 ? BLACK : WHITE }; })()
-        : runPlayout(board, turn, ko, state.komi, rng, amaf, 95);
+        ? (() => { const d = fastAreaDiff(board, komiSnap); return { diff: d, winner: d > 0 ? BLACK : WHITE }; })()
+        : runPlayout(board, turn, ko, komiSnap, rng, amaf, 95);
 
       // 4. Backpropagation + RAVE update
       let cur = node;
@@ -3783,23 +3856,46 @@ const GoAI = (() => {
         }
         cur = cur.parent;
       }
+      iter++;
     }
 
-    const candidates = root.children
-      .filter(c => c.visits > 0)
-      .map(c => ({
-        idx: c.move,
-        r: c.move === PASS ? -1 : Math.floor(c.move / SIZE),
-        c: c.move === PASS ? -1 : c.move % SIZE,
-        pass: c.move === PASS,
-        visits: c.visits,
-        winRate: c.wins / c.visits,
-        scoreDiff: Math.round((c.scoreSum / c.visits) * 10) / 10,
-        prior: c.prior
-      }))
-      .sort((a, b) => b.visits - a.visits || b.winRate - a.winRate || a.idx - b.idx);
+    function runChunk(sliceMs) {
+      if (!root.children || root.children.length === 0) return true;
+      const sliceStart = sliceMs ? Date.now() : 0;
+      while (iter < playouts) {
+        stepOne();
+        if (o.maxTimeMs && (iter & 31) === 31 && Date.now() - startTime >= o.maxTimeMs) return true;
+        if (sliceMs && (iter & 15) === 15 && Date.now() - sliceStart >= sliceMs) return false;
+      }
+      return true;
+    }
 
-    return { root, candidates };
+    function finish() {
+      if (!root.children || root.children.length === 0) return { root, candidates: [] };
+      const candidates = root.children
+        .filter(c => c.visits > 0)
+        .map(c => ({
+          idx: c.move,
+          r: c.move === PASS ? -1 : Math.floor(c.move / SIZE),
+          c: c.move === PASS ? -1 : c.move % SIZE,
+          pass: c.move === PASS,
+          visits: c.visits,
+          winRate: c.wins / c.visits,
+          scoreDiff: Math.round((c.scoreSum / c.visits) * 10) / 10,
+          prior: c.prior
+        }))
+        .sort((a, b) => b.visits - a.visits || b.winRate - a.winRate || a.idx - b.idx);
+      return { root, candidates };
+    }
+
+    return { runChunk, finish };
+  }
+
+  // Run MCTS+RAVE search from state with fixed playout count & optional time cap
+  function runMCTS(state, playouts, opts) {
+    const sess = createMCTSSession(state, playouts, opts);
+    sess.runChunk(0);
+    return sess.finish();
   }
 
   // Should AI pass? Only pass when opponent just passed and we are clearly ahead, or board is settled
@@ -3963,17 +4059,7 @@ const GoAI = (() => {
     return pool[0];
   }
 
-  function evaluateMoves(state, topK = 5, opts) {
-    if (state.status !== 'playing') return [];
-    const o = opts || {};
-    const playouts = o.playouts || (o.timeMs >= 800 ? 2200 : o.timeMs >= 400 ? 1200 : 650);
-    const oppLevel = o.opponentLevel || 6;
-
-    const { candidates } = runMCTS(state, playouts, {
-      deterministic: true,
-      maxTimeMs: o.timeMs || 1200
-    });
-
+  function formatEvalCandidates(state, candidates, topK, oppLevel) {
     const filtered = state.history.length < 20
       ? candidates.filter(c => !c.pass)
       : candidates;
@@ -3989,6 +4075,54 @@ const GoAI = (() => {
       winRate: adjustWinRateForOpponent(c.winRate, oppLevel),
       scoreDiff: c.scoreDiff
     }));
+  }
+
+  function evaluateMoves(state, topK = 5, opts) {
+    if (state.status !== 'playing') return [];
+    const o = opts || {};
+    const playouts = o.playouts || (o.timeMs >= 800 ? 2200 : o.timeMs >= 400 ? 1200 : 650);
+    const oppLevel = o.opponentLevel || 6;
+
+    const { candidates } = runMCTS(state, playouts, {
+      deterministic: true,
+      maxTimeMs: o.timeMs || 1200
+    });
+    return formatEvalCandidates(state, candidates, topK, oppLevel);
+  }
+
+  // Non-blocking time-sliced evaluation (CSP-safe in offline archives; returns a cancel function)
+  function evaluateMovesAsync(state, topK = 5, opts, onDone) {
+    if (state.status !== 'playing') {
+      if (onDone) onDone([]);
+      return () => {};
+    }
+    const o = opts || {};
+    const playouts = o.playouts || (o.timeMs >= 800 ? 2200 : o.timeMs >= 400 ? 1200 : 650);
+    const oppLevel = o.opponentLevel || 6;
+    const sliceMs = o.sliceMs || 28;
+    const sess = createMCTSSession(state, playouts, {
+      deterministic: true,
+      maxTimeMs: o.timeMs || 1200
+    });
+    let cancelled = false;
+    let timer = null;
+
+    function tick() {
+      if (cancelled) return;
+      const done = sess.runChunk(sliceMs);
+      if (cancelled) return;
+      if (done) {
+        const { candidates } = sess.finish();
+        if (onDone) onDone(formatEvalCandidates(state, candidates, topK, oppLevel));
+      } else {
+        timer = setTimeout(tick, 0);
+      }
+    }
+    timer = setTimeout(tick, 0);
+    return () => {
+      cancelled = true;
+      if (timer) { clearTimeout(timer); timer = null; }
+    };
   }
 
   // Estimate dead stones at scoring time using Monte Carlo ownership rollouts
@@ -4041,6 +4175,7 @@ const GoAI = (() => {
     LEVEL_CONFIG,
     chooseMove,
     evaluateMoves,
+    evaluateMovesAsync,
     estimateDeadStones,
     evaluateTacticalMove,
     adjustWinRateForOpponent,
@@ -5604,6 +5739,23 @@ const GoP2P = (() => {
       if (pingTimer) { clearInterval(pingTimer); pingTimer = null; }
     }
 
+    function scheduleGuestReconnect() {
+      if (closed || role !== 'guest' || !everConnected) return;
+      if (guestReconnectTimer || guestReconnectAttempts >= 4) return;
+      guestReconnectAttempts++;
+      const delay = 1500 * guestReconnectAttempts;
+      if (cb.onStatus) cb.onStatus('reconnecting', guestReconnectAttempts);
+      guestReconnectTimer = setTimeout(() => {
+        guestReconnectTimer = null;
+        if (closed || openReported) return;
+        if (ws && ws.readyState === WebSocket.OPEN) {
+          startGuestOffer();
+        } else {
+          connectSignal();
+        }
+      }, delay);
+    }
+
     function startHeartbeat() {
       stopHeartbeat();
       lastPongAt = Date.now();
@@ -5611,7 +5763,9 @@ const GoP2P = (() => {
         if (!dc || dc.readyState !== 'open') return;
         if (Date.now() - lastPongAt > 18000) {
           stopHeartbeat();
+          openReported = false;
           if (cb.onStatus) cb.onStatus('disconnected', 'timeout');
+          scheduleGuestReconnect();
           return;
         }
         try { dc.send(JSON.stringify({ type: '__ping', t: Date.now() })); } catch {}
@@ -5622,6 +5776,7 @@ const GoP2P = (() => {
       dc = channel;
       dc.onopen = () => {
         if (connectTimer) { clearTimeout(connectTimer); connectTimer = null; }
+        if (guestReconnectTimer) { clearTimeout(guestReconnectTimer); guestReconnectTimer = null; }
         everConnected = true;
         guestReconnectAttempts = 0;
         openReported = true;
@@ -5647,6 +5802,7 @@ const GoP2P = (() => {
         if (!closed && openReported) {
           openReported = false;
           if (cb.onStatus) cb.onStatus('disconnected', 'closed');
+          scheduleGuestReconnect();
         }
       };
       dc.onerror = () => {};
@@ -5672,6 +5828,7 @@ const GoP2P = (() => {
             openReported = false;
             stopHeartbeat();
             if (cb.onStatus) cb.onStatus('disconnected', pc.connectionState);
+            scheduleGuestReconnect();
           }
         }
       };
@@ -5962,13 +6119,12 @@ if (typeof module !== 'undefined' && module.exports) {
     studyLibraryBtn: $('studyLibraryBtn'),
     endgameBtn: $('endgameBtn'),
     ioModeBtn: $('ioModeBtn'),
-    notationModeBtn: $('notationModeBtn'),
     resignMenuBtn: $('resignMenuBtn'),
     studyDialog: $('studyDialog'),
     studySearch: $('studySearch'),
     studyCats: $('studyCats'),
     studyList: $('studyList'),
-    ioDialog: $('ioDialog'),
+    sgfIoDetails: $('sgfIoDetails'),
     ioCopySgfBtn: $('ioCopySgfBtn'),
     ioCopyMovesBtn: $('ioCopyMovesBtn'),
     ioDownloadSgfBtn: $('ioDownloadSgfBtn'),
@@ -5984,7 +6140,6 @@ if (typeof module !== 'undefined' && module.exports) {
     shareBoardBtn: $('shareBoardBtn'),
     showQrBtn: $('showQrBtn'),
     copyShareUrlBtn: $('copyShareUrlBtn'),
-    copyNotationBtn: $('copyNotationBtn'),
     qrDialog: $('qrDialog'),
     qrBox: $('qrBox'),
     qrCaption: $('qrCaption'),
@@ -6033,18 +6188,29 @@ if (typeof module !== 'undefined' && module.exports) {
   let hoverIdx = -1;
   let evalOn = false;
   let evalResults = [];
+  let evalComputing = false;
+  let evalCancelFn = null;
   let aiThinking = false;
   let aiTimer = null;
 
   // Setup mode state
   let setupBrush = E.BLACK;
   let setupBackupState = null;
+  let setupClearArmed = false;
+  let setupClearTimer = null;
+
+  // Destructive action confirm state (R099)
+  let resignConfirmArmed = false;
+  let resignConfirmTimer = null;
 
   // Study mode state
   let studyItem = null;
   let studyMoves = [];
   let studyIndex = 0;
   let studyPlayTimer = null;
+  let studyReplyTimer = null;
+  let studyWrongIdx = -1;
+  let studyWrongTimer = null;
   let studyGuessMode = false;
   let studyReturnSnapshot = null;
   let studyCategory = 'all';
@@ -6055,7 +6221,8 @@ if (typeof module !== 'undefined' && module.exports) {
   let pvpMyColor = E.BLACK;
   let pvpRoomCode = '';
   let pvpSpectatorCount = 0;
-  let pendingAssistProposal = null;
+  let pendingConsent = null; // { kind: 'assist', rule } | { kind: 'undo', ply }
+  let pendingUndoRequest = false;
   let scoreRev = 0;
   let myScoreAgreed = false;
   let peerScoreAgreed = false;
@@ -6311,14 +6478,41 @@ if (typeof module !== 'undefined' && module.exports) {
     return evalStrength === 'ultra' ? 950 : evalStrength === 'deep' ? 450 : 200;
   }
 
+  function cancelEval() {
+    if (evalCancelFn) {
+      evalCancelFn();
+      evalCancelFn = null;
+    }
+    evalComputing = false;
+  }
+
   // Core AI & Evaluation hooks (kept clean for go-9x9-master sync-ui.mjs patching)
   function refreshEval() {
+    cancelEval();
     evalResults = [];
     if (evalOn && state.status === 'playing' && !aiThinking && canUseEval()) {
-      evalResults = AI.evaluateMoves(state, 5, {
-        timeMs: evalBudgetMs(),
-        opponentLevel: mode === 'ai' ? aiLevel : 6
-      });
+      const snapState = state;
+      const snapPly = state.history.length;
+      evalComputing = true;
+      if (typeof AI.evaluateMovesAsync === 'function') {
+        evalCancelFn = AI.evaluateMovesAsync(snapState, 5, {
+          timeMs: evalBudgetMs(),
+          opponentLevel: mode === 'ai' ? aiLevel : 6
+        }, res => {
+          evalCancelFn = null;
+          evalComputing = false;
+          if (!evalOn || state !== snapState || state.history.length !== snapPly || state.status !== 'playing' || aiThinking || !canUseEval()) return;
+          evalResults = res;
+          updateStatus();
+          renderBoard();
+        });
+      } else {
+        evalResults = AI.evaluateMoves(state, 5, {
+          timeMs: evalBudgetMs(),
+          opponentLevel: mode === 'ai' ? aiLevel : 6
+        });
+        evalComputing = false;
+      }
     }
   }
 
@@ -6536,6 +6730,18 @@ if (typeof module !== 'undefined' && module.exports) {
         txt.textContent = pct;
       }
     }
+
+    // Wrong-guess feedback pulse ring in Study Guess mode
+    if (mode === 'study' && studyWrongIdx >= 0) {
+      const wr = Math.floor(studyWrongIdx / E.SIZE);
+      const wc = studyWrongIdx % E.SIZE;
+      svgEl('circle', {
+        cx: PAD + wc * STEP, cy: PAD + wr * STEP, r: 19,
+        fill: 'rgba(181, 43, 32, 0.16)',
+        stroke: '#b52b20', 'stroke-width': 3,
+        'pointer-events': 'none'
+      }, svg);
+    }
   }
 
   function svgPointToIdx(clientX, clientY) {
@@ -6564,13 +6770,34 @@ if (typeof module !== 'undefined' && module.exports) {
 
     if (mode === 'study') {
       if (!studyGuessMode || !studyItem) return;
+      if (studyReplyTimer) return;
       if (studyIndex >= studyMoves.length) return;
       const expected = studyMoves[studyIndex];
       if (idx === expected) {
-        el.studyStatus.textContent = t('studyGuessRight');
+        clearStudyWrong();
         stepStudy(studyIndex + 1);
+        if (studyIndex >= studyMoves.length) {
+          el.studyStatus.textContent = t('studyGuessDone');
+        } else {
+          el.studyStatus.textContent = t('studyGuessRight');
+          // Auto-play opponent's response after 280ms so player only guesses their own moves
+          studyReplyTimer = setTimeout(() => {
+            studyReplyTimer = null;
+            if (mode !== 'study' || !studyGuessMode || studyIndex >= studyMoves.length) return;
+            stepStudy(studyIndex + 1);
+            el.studyStatus.textContent = studyIndex >= studyMoves.length ? t('studyGuessDone') : t('studyGuessReply');
+          }, 280);
+        }
       } else {
         el.studyStatus.textContent = t('studyGuessWrong');
+        studyWrongIdx = idx;
+        if (studyWrongTimer) clearTimeout(studyWrongTimer);
+        renderBoard();
+        studyWrongTimer = setTimeout(() => {
+          studyWrongTimer = null;
+          studyWrongIdx = -1;
+          if (mode === 'study') renderBoard();
+        }, 500);
       }
       return;
     }
@@ -6697,7 +6924,9 @@ if (typeof module !== 'undefined' && module.exports) {
     }
 
     // Eval summary in statusMeta
-    if (evalOn && evalResults.length > 0 && state.status === 'playing') {
+    if (evalOn && evalComputing && state.status === 'playing') {
+      el.statusMeta.textContent = t('evalComputing');
+    } else if (evalOn && evalResults.length > 0 && state.status === 'playing') {
       const best = evalResults[0];
       const pct = Math.round(best.winRate * 100);
       const lead = best.scoreDiff >= 0 ? `+${best.scoreDiff}` : String(best.scoreDiff);
@@ -6732,13 +6961,16 @@ if (typeof module !== 'undefined' && module.exports) {
 
     // Action bar buttons state
     const isOnline = mode === 'online' || mode === 'spectate';
-    el.undoBtn.disabled = isOnline || aiThinking || state.history.length === 0;
+    const canOnlineUndo = mode === 'online' && pvpSession && pvpSession.isOpen() && !pendingUndoRequest && state.history.length > 0;
+    el.undoBtn.disabled = mode === 'spectate' || aiThinking || (mode === 'online' ? !canOnlineUndo : state.history.length === 0);
     el.redoBtn.disabled = isOnline || aiThinking || state.redoStack.length === 0;
     el.swapBtn.disabled = isOnline || aiThinking || state.status !== 'playing';
     el.passBtn.disabled = mode === 'spectate' || aiThinking || state.status !== 'playing' || (mode === 'ai' && state.turn !== humanColor) || (mode === 'online' && state.turn !== pvpMyColor);
     el.evalBtn.disabled = !canUseEval() || state.status !== 'playing';
     el.evalBtn.setAttribute('aria-pressed', String(evalOn && canUseEval()));
+    el.evalBtn.classList.toggle('is-computing', evalOn && evalComputing);
     el.studyEvalBtn.setAttribute('aria-pressed', String(evalOn));
+    el.studyEvalBtn.classList.toggle('is-computing', evalOn && evalComputing);
   }
 
   function renderMoveLog() {
@@ -6805,17 +7037,32 @@ if (typeof module !== 'undefined' && module.exports) {
     renderAll();
   }
 
+  function resetSetupClearConfirm() {
+    setupClearArmed = false;
+    if (setupClearTimer) { clearTimeout(setupClearTimer); setupClearTimer = null; }
+    el.setupClearBtn.textContent = t('setupClear');
+    el.setupClearBtn.classList.remove('danger-btn');
+  }
+
   function updateSetupUI() {
     el.setupBrushBlack.setAttribute('aria-pressed', String(setupBrush === E.BLACK));
     el.setupBrushWhite.setAttribute('aria-pressed', String(setupBrush === E.WHITE));
     el.setupBrushEmpty.setAttribute('aria-pressed', String(setupBrush === E.EMPTY));
-    el.setupTurnBtn.textContent = state.turn === E.BLACK ? `● ${t('blackTurn')}` : `○ ${t('whiteTurn')}`;
-    el.setupKomiBtn.textContent = `${t('komiLabel')} ${state.komi}`;
+    el.setupTurnBtn.textContent = (state.turn === E.BLACK ? `● ${t('blackTurn')}` : `○ ${t('whiteTurn')}`) + ' ↻';
+    el.setupKomiBtn.textContent = `${t('komiLabel')} ${state.komi} ↻`;
+    if (!setupClearArmed) el.setupClearBtn.textContent = t('setupClear');
+  }
+
+  function clearStudyWrong() {
+    studyWrongIdx = -1;
+    if (studyWrongTimer) { clearTimeout(studyWrongTimer); studyWrongTimer = null; }
   }
 
   // Study Mode (Classics & Tsumego)
   function stopStudyAutoPlay() {
     if (studyPlayTimer) { clearInterval(studyPlayTimer); studyPlayTimer = null; }
+    if (studyReplyTimer) { clearTimeout(studyReplyTimer); studyReplyTimer = null; }
+    clearStudyWrong();
     el.studyPlayBtn.setAttribute('aria-pressed', 'false');
     el.studyPlayLabel.textContent = t('studyPlay');
   }
@@ -6930,7 +7177,8 @@ if (typeof module !== 'undefined' && module.exports) {
     }
     pvpRoomCode = '';
     pvpSpectatorCount = 0;
-    pendingAssistProposal = null;
+    pendingConsent = null;
+    pendingUndoRequest = false;
     el.pvpConsentBanner.hidden = true;
   }
 
@@ -6978,6 +7226,9 @@ if (typeof module !== 'undefined' && module.exports) {
           if (el.pvpDialog.open) el.pvpDialog.close();
           showToast(t('pvpConnected'));
           renderAll();
+        } else if (st === 'reconnecting') {
+          el.pvpModalStatus.textContent = t('pvpReconnecting');
+          showToast(t('pvpReconnecting'));
         } else if (st === 'disconnected') {
           const msg = !navigator.onLine ? t('pvpSelfOffline') : t('pvpDisconnected');
           el.pvpModalStatus.textContent = msg;
@@ -6998,7 +7249,9 @@ if (typeof module !== 'undefined' && module.exports) {
           pos: E.encodePosition(E.createState({ board: state.initialBoard, turn: state.initialTurn, komi: state.komi })),
           moves: state.history.map(m => ({ idx: m.idx, pass: m.pass })),
           status: state.status,
-          dead: Array.from(state.deadStones)
+          dead: Array.from(state.deadStones),
+          winner: state.winner,
+          winReason: state.winReason
         });
       },
       onMessage(msg) {
@@ -7016,6 +7269,15 @@ if (typeof module !== 'undefined' && module.exports) {
           }
           if (msg.status === 'scoring' && Array.isArray(msg.dead)) {
             E.setDeadStonesMask(base, msg.dead);
+          } else if (msg.status === 'finished') {
+            if (msg.winReason === 'score') {
+              if (Array.isArray(msg.dead)) E.setDeadStonesMask(base, msg.dead);
+              if (base.status !== 'scoring') base.status = 'scoring';
+              E.finalizeScore(base);
+              if (msg.winner) base.winner = msg.winner;
+            } else if (msg.winner === E.BLACK || msg.winner === E.WHITE) {
+              E.resign(base, E.opponent(msg.winner), msg.winReason || 'resign');
+            }
           }
           state = base;
           if (el.pvpDialog.open) el.pvpDialog.close();
@@ -7061,7 +7323,7 @@ if (typeof module !== 'undefined' && module.exports) {
           broadcastSpectatorState();
           renderAll();
         } else if (msg.type === 'assist_req') {
-          pendingAssistProposal = msg.rule;
+          pendingConsent = { kind: 'assist', rule: msg.rule };
           const label = t('assist' + msg.rule[0].toUpperCase() + msg.rule.slice(1));
           el.pvpConsentText.textContent = t('pvpAssistRequest', { rule: label });
           el.pvpConsentBanner.hidden = false;
@@ -7076,6 +7338,24 @@ if (typeof module !== 'undefined' && module.exports) {
           } else {
             el.pvpMidAssistSelect.value = assistRule;
             showToast(t('pvpAssistDeclined'));
+          }
+        } else if (msg.type === 'undo_req') {
+          if (!Number.isInteger(msg.ply) || msg.ply !== state.history.length || state.history.length === 0) return;
+          pendingConsent = { kind: 'undo', ply: msg.ply };
+          el.pvpConsentText.textContent = t('pvpUndoRequest');
+          el.pvpConsentBanner.hidden = false;
+        } else if (msg.type === 'undo_resp') {
+          pendingUndoRequest = false;
+          if (msg.accepted && msg.ply === state.history.length && state.history.length > 0) {
+            E.undo(state);
+            myScoreAgreed = false;
+            peerScoreAgreed = false;
+            broadcastSpectatorState();
+            showToast(t('pvpUndoAccepted'));
+            renderAll();
+          } else {
+            showToast(t('pvpUndoDeclined'));
+            updateStatus();
           }
         }
       }
@@ -7242,17 +7522,31 @@ if (typeof module !== 'undefined' && module.exports) {
   if (el.errorResetBtn) el.errorResetBtn.addEventListener('click', () => { clearPrefs(); if (window.history && typeof window.history.go === 'function') window.history.go(0); });
   if (el.errorDismissBtn) el.errorDismissBtn.addEventListener('click', () => { el.errorBanner.hidden = true; });
 
-  el.quickShareBtn.addEventListener('click', () => {
+  function openShareDialog(expandIo) {
     const inOnline = mode === 'online' && pvpRoomCode;
     el.shareRoomBox.hidden = !inOnline;
     if (inOnline) {
       el.shareRoomDesc.textContent = `${t('pvpRoomCode')}: ${pvpRoomCode}`;
     }
+    if (el.sgfIoDetails) {
+      el.sgfIoDetails.open = Boolean(expandIo);
+      if (expandIo) el.ioImportInput.value = '';
+    }
     el.shareDialog.showModal();
-  });
+  }
+
+  el.quickShareBtn.addEventListener('click', () => openShareDialog(false));
 
   el.undoBtn.addEventListener('click', () => {
-    if (mode === 'online' || mode === 'spectate' || aiThinking) return;
+    if (mode === 'spectate' || aiThinking) return;
+    if (mode === 'online') {
+      if (!pvpSession || !pvpSession.isOpen() || pendingUndoRequest || state.history.length === 0) return;
+      pendingUndoRequest = true;
+      pvpSession.send({ type: 'undo_req', ply: state.history.length });
+      showToast(t('pvpUndoWaiting'), el.undoBtn);
+      updateStatus();
+      return;
+    }
     if (mode === 'ai') {
       E.undo(state);
       if (state.turn !== humanColor && state.history.length > 0) E.undo(state);
@@ -7270,6 +7564,7 @@ if (typeof module !== 'undefined' && module.exports) {
   });
 
   el.swapBtn.addEventListener('click', () => {
+    if (el.modesDialog.open) el.modesDialog.close();
     if (mode === 'online' || mode === 'spectate' || aiThinking) return;
     if (mode === 'ai') {
       humanColor = E.opponent(humanColor);
@@ -7396,8 +7691,17 @@ if (typeof module !== 'undefined' && module.exports) {
     if (mode === 'ai' && humanColor === E.WHITE) triggerAI();
   });
 
+  function resetResignConfirm() {
+    resignConfirmArmed = false;
+    if (resignConfirmTimer) { clearTimeout(resignConfirmTimer); resignConfirmTimer = null; }
+    const label = el.resignMenuBtn.querySelector('strong');
+    if (label) label.textContent = t('resignBtn');
+  }
+
   // Modes dialog
   el.menuBtn.addEventListener('click', () => {
+    resetResignConfirm();
+    el.swapBtn.hidden = mode === 'online' || mode === 'spectate' || mode === 'study' || mode === 'setup' || state.status !== 'playing';
     el.resignMenuBtn.hidden = state.status !== 'playing' || mode === 'study' || mode === 'setup' || mode === 'spectate';
     el.modesDialog.showModal();
   });
@@ -7425,16 +7729,19 @@ if (typeof module !== 'undefined' && module.exports) {
   });
   el.ioModeBtn.addEventListener('click', () => {
     el.modesDialog.close();
-    el.ioImportInput.value = '';
-    el.ioDialog.showModal();
-  });
-  el.notationModeBtn.addEventListener('click', () => {
-    el.modesDialog.close();
-    el.quickShareBtn.click();
+    openShareDialog(true);
   });
   el.resignMenuBtn.addEventListener('click', () => {
-    el.modesDialog.close();
     if (state.status !== 'playing') return;
+    if (!resignConfirmArmed) {
+      resignConfirmArmed = true;
+      const label = el.resignMenuBtn.querySelector('strong');
+      if (label) label.textContent = t('resignConfirm');
+      resignConfirmTimer = setTimeout(resetResignConfirm, 3000);
+      return;
+    }
+    resetResignConfirm();
+    el.modesDialog.close();
     const loser = mode === 'ai' ? humanColor : mode === 'online' ? pvpMyColor : state.turn;
     E.resign(state, loser, 'resign');
     if (mode === 'online' && pvpSession) {
@@ -7459,25 +7766,41 @@ if (typeof module !== 'undefined' && module.exports) {
     updateSetupUI();
   });
   el.setupClearBtn.addEventListener('click', () => {
+    let hasStone = false;
+    for (let i = 0; i < E.CELLS; i++) if (state.board[i] !== E.EMPTY) { hasStone = true; break; }
+    if (hasStone && !setupClearArmed) {
+      setupClearArmed = true;
+      el.setupClearBtn.textContent = t('setupClearConfirm');
+      el.setupClearBtn.classList.add('danger-btn');
+      setupClearTimer = setTimeout(resetSetupClearConfirm, 3000);
+      return;
+    }
+    resetSetupClearConfirm();
     state.board.fill(E.EMPTY);
     state.initialBoard.fill(E.EMPTY);
     renderBoard();
   });
   el.setupCancelBtn.addEventListener('click', () => {
+    resetSetupClearConfirm();
     if (setupBackupState) state = setupBackupState;
     mode = 'ai';
     renderAll();
   });
   el.setupStartBtn.addEventListener('click', () => {
+    // Prevent starting with zero-liberty ghost dead stones
+    for (let i = 0; i < E.CELLS; i++) {
+      if (state.board[i] !== E.EMPTY && E.countLiberties(state.board, i) === 0) {
+        showToast(t('setupZeroLiberty'), el.setupStartBtn);
+        return;
+      }
+    }
+    resetSetupClearConfirm();
     state = E.createState({ board: state.board, turn: state.turn, komi: state.komi });
     humanColor = state.turn;
     mode = 'ai';
     renderAll();
   });
-  el.setupShareBtn.addEventListener('click', () => {
-    renderQrInto(el.qrBox, buildShareUrl());
-    el.qrDialog.showModal();
-  });
+  el.setupShareBtn.addEventListener('click', () => shareLink(el.setupShareBtn, { includeRoom: false }));
 
   // Study mode controls
   el.studySearch.addEventListener('input', renderStudyList);
@@ -7499,6 +7822,10 @@ if (typeof module !== 'undefined' && module.exports) {
   el.studyEvalBtn.addEventListener('click', () => { evalOn = !evalOn; renderAll(); });
   el.studyGuessBtn.addEventListener('click', () => {
     studyGuessMode = !studyGuessMode;
+    if (!studyGuessMode) {
+      if (studyReplyTimer) { clearTimeout(studyReplyTimer); studyReplyTimer = null; }
+      clearStudyWrong();
+    }
     el.studyGuessBtn.setAttribute('aria-pressed', String(studyGuessMode));
     el.studyStatus.textContent = '';
   });
@@ -7509,10 +7836,7 @@ if (typeof module !== 'undefined' && module.exports) {
     mode = 'ai';
     renderAll();
   });
-  el.studyShareBtn.addEventListener('click', () => {
-    renderQrInto(el.qrBox, buildShareUrl());
-    el.qrDialog.showModal();
-  });
+  el.studyShareBtn.addEventListener('click', () => shareLink(el.studyShareBtn, { includeRoom: false }));
   el.studyListBtn.addEventListener('click', openStudyLibrary);
   el.studyExitBtn.addEventListener('click', () => {
     stopStudyAutoPlay();
@@ -7539,7 +7863,7 @@ if (typeof module !== 'undefined' && module.exports) {
     state = parsed.state;
     mode = 'ai';
     humanColor = state.turn;
-    el.ioDialog.close();
+    el.shareDialog.close();
     showToast(t('importOk'));
     renderAll();
   });
@@ -7549,11 +7873,10 @@ if (typeof module !== 'undefined' && module.exports) {
   el.shareBoardBtn.addEventListener('click', () => exportBoardPng(el.shareBoardBtn));
   el.showQrBtn.addEventListener('click', () => {
     el.shareDialog.close();
-    renderQrInto(el.qrBox, buildShareUrl());
+    renderQrInto(el.qrBox, buildShareUrl({ includeRoom: false }));
     el.qrDialog.showModal();
   });
   el.copyShareUrlBtn.addEventListener('click', () => copyText(buildShareUrl({ includeRoom: false }), el.copyShareUrlBtn));
-  el.copyNotationBtn.addEventListener('click', () => copyText(E.exportSGF(state, { app: 'TaiOne Go 9x9' }), el.copyNotationBtn));
   el.shareRoomLinkBtn.addEventListener('click', () => copyText(buildShareUrl(), el.shareRoomLinkBtn));
   el.shareRoomQrBtn.addEventListener('click', () => {
     el.shareDialog.close();
@@ -7617,20 +7940,38 @@ if (typeof module !== 'undefined' && module.exports) {
     showToast(t('pvpAssistWaiting'), el.pvpMidAssistSelect);
   });
   el.pvpAcceptBtn.addEventListener('click', () => {
-    if (!pendingAssistProposal || !pvpSession) return;
-    assistRule = pendingAssistProposal;
-    pendingAssistProposal = null;
+    if (!pendingConsent || !pvpSession) return;
+    const consent = pendingConsent;
+    pendingConsent = null;
     el.pvpConsentBanner.hidden = true;
-    el.pvpMidAssistSelect.value = assistRule;
-    pvpSession.send({ type: 'assist_resp', accepted: true, rule: assistRule });
-    renderAll();
+    if (consent.kind === 'assist') {
+      assistRule = consent.rule;
+      el.pvpMidAssistSelect.value = assistRule;
+      pvpSession.send({ type: 'assist_resp', accepted: true, rule: assistRule });
+      renderAll();
+    } else if (consent.kind === 'undo') {
+      const ok = consent.ply === state.history.length && state.history.length > 0;
+      pvpSession.send({ type: 'undo_resp', accepted: ok, ply: consent.ply });
+      if (ok) {
+        E.undo(state);
+        myScoreAgreed = false;
+        peerScoreAgreed = false;
+        broadcastSpectatorState();
+        showToast(t('pvpUndoAccepted'));
+        renderAll();
+      }
+    }
   });
   el.pvpDeclineBtn.addEventListener('click', () => {
-    if (!pendingAssistProposal || !pvpSession) return;
-    const prop = pendingAssistProposal;
-    pendingAssistProposal = null;
+    if (!pendingConsent || !pvpSession) return;
+    const consent = pendingConsent;
+    pendingConsent = null;
     el.pvpConsentBanner.hidden = true;
-    pvpSession.send({ type: 'assist_resp', accepted: false, rule: prop });
+    if (consent.kind === 'assist') {
+      pvpSession.send({ type: 'assist_resp', accepted: false, rule: consent.rule });
+    } else if (consent.kind === 'undo') {
+      pvpSession.send({ type: 'undo_resp', accepted: false, ply: consent.ply });
+    }
   });
 
   // Expose update-safety check for site.js

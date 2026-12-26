@@ -91,13 +91,12 @@
     studyLibraryBtn: $('studyLibraryBtn'),
     endgameBtn: $('endgameBtn'),
     ioModeBtn: $('ioModeBtn'),
-    notationModeBtn: $('notationModeBtn'),
     resignMenuBtn: $('resignMenuBtn'),
     studyDialog: $('studyDialog'),
     studySearch: $('studySearch'),
     studyCats: $('studyCats'),
     studyList: $('studyList'),
-    ioDialog: $('ioDialog'),
+    sgfIoDetails: $('sgfIoDetails'),
     ioCopySgfBtn: $('ioCopySgfBtn'),
     ioCopyMovesBtn: $('ioCopyMovesBtn'),
     ioDownloadSgfBtn: $('ioDownloadSgfBtn'),
@@ -113,7 +112,6 @@
     shareBoardBtn: $('shareBoardBtn'),
     showQrBtn: $('showQrBtn'),
     copyShareUrlBtn: $('copyShareUrlBtn'),
-    copyNotationBtn: $('copyNotationBtn'),
     qrDialog: $('qrDialog'),
     qrBox: $('qrBox'),
     qrCaption: $('qrCaption'),
@@ -162,18 +160,29 @@
   let hoverIdx = -1;
   let evalOn = false;
   let evalResults = [];
+  let evalComputing = false;
+  let evalCancelFn = null;
   let aiThinking = false;
   let aiTimer = null;
 
   // Setup mode state
   let setupBrush = E.BLACK;
   let setupBackupState = null;
+  let setupClearArmed = false;
+  let setupClearTimer = null;
+
+  // Destructive action confirm state (R099)
+  let resignConfirmArmed = false;
+  let resignConfirmTimer = null;
 
   // Study mode state
   let studyItem = null;
   let studyMoves = [];
   let studyIndex = 0;
   let studyPlayTimer = null;
+  let studyReplyTimer = null;
+  let studyWrongIdx = -1;
+  let studyWrongTimer = null;
   let studyGuessMode = false;
   let studyReturnSnapshot = null;
   let studyCategory = 'all';
@@ -184,7 +193,8 @@
   let pvpMyColor = E.BLACK;
   let pvpRoomCode = '';
   let pvpSpectatorCount = 0;
-  let pendingAssistProposal = null;
+  let pendingConsent = null; // { kind: 'assist', rule } | { kind: 'undo', ply }
+  let pendingUndoRequest = false;
   let scoreRev = 0;
   let myScoreAgreed = false;
   let peerScoreAgreed = false;
@@ -440,14 +450,41 @@
     return evalStrength === 'ultra' ? 950 : evalStrength === 'deep' ? 450 : 200;
   }
 
+  function cancelEval() {
+    if (evalCancelFn) {
+      evalCancelFn();
+      evalCancelFn = null;
+    }
+    evalComputing = false;
+  }
+
   // Core AI & Evaluation hooks (kept clean for go-9x9-master sync-ui.mjs patching)
   function refreshEval() {
+    cancelEval();
     evalResults = [];
     if (evalOn && state.status === 'playing' && !aiThinking && canUseEval()) {
-      evalResults = AI.evaluateMoves(state, 5, {
-        timeMs: evalBudgetMs(),
-        opponentLevel: mode === 'ai' ? aiLevel : 6
-      });
+      const snapState = state;
+      const snapPly = state.history.length;
+      evalComputing = true;
+      if (typeof AI.evaluateMovesAsync === 'function') {
+        evalCancelFn = AI.evaluateMovesAsync(snapState, 5, {
+          timeMs: evalBudgetMs(),
+          opponentLevel: mode === 'ai' ? aiLevel : 6
+        }, res => {
+          evalCancelFn = null;
+          evalComputing = false;
+          if (!evalOn || state !== snapState || state.history.length !== snapPly || state.status !== 'playing' || aiThinking || !canUseEval()) return;
+          evalResults = res;
+          updateStatus();
+          renderBoard();
+        });
+      } else {
+        evalResults = AI.evaluateMoves(state, 5, {
+          timeMs: evalBudgetMs(),
+          opponentLevel: mode === 'ai' ? aiLevel : 6
+        });
+        evalComputing = false;
+      }
     }
   }
 
@@ -665,6 +702,18 @@
         txt.textContent = pct;
       }
     }
+
+    // Wrong-guess feedback pulse ring in Study Guess mode
+    if (mode === 'study' && studyWrongIdx >= 0) {
+      const wr = Math.floor(studyWrongIdx / E.SIZE);
+      const wc = studyWrongIdx % E.SIZE;
+      svgEl('circle', {
+        cx: PAD + wc * STEP, cy: PAD + wr * STEP, r: 19,
+        fill: 'rgba(181, 43, 32, 0.16)',
+        stroke: '#b52b20', 'stroke-width': 3,
+        'pointer-events': 'none'
+      }, svg);
+    }
   }
 
   function svgPointToIdx(clientX, clientY) {
@@ -693,13 +742,34 @@
 
     if (mode === 'study') {
       if (!studyGuessMode || !studyItem) return;
+      if (studyReplyTimer) return;
       if (studyIndex >= studyMoves.length) return;
       const expected = studyMoves[studyIndex];
       if (idx === expected) {
-        el.studyStatus.textContent = t('studyGuessRight');
+        clearStudyWrong();
         stepStudy(studyIndex + 1);
+        if (studyIndex >= studyMoves.length) {
+          el.studyStatus.textContent = t('studyGuessDone');
+        } else {
+          el.studyStatus.textContent = t('studyGuessRight');
+          // Auto-play opponent's response after 280ms so player only guesses their own moves
+          studyReplyTimer = setTimeout(() => {
+            studyReplyTimer = null;
+            if (mode !== 'study' || !studyGuessMode || studyIndex >= studyMoves.length) return;
+            stepStudy(studyIndex + 1);
+            el.studyStatus.textContent = studyIndex >= studyMoves.length ? t('studyGuessDone') : t('studyGuessReply');
+          }, 280);
+        }
       } else {
         el.studyStatus.textContent = t('studyGuessWrong');
+        studyWrongIdx = idx;
+        if (studyWrongTimer) clearTimeout(studyWrongTimer);
+        renderBoard();
+        studyWrongTimer = setTimeout(() => {
+          studyWrongTimer = null;
+          studyWrongIdx = -1;
+          if (mode === 'study') renderBoard();
+        }, 500);
       }
       return;
     }
@@ -826,7 +896,9 @@
     }
 
     // Eval summary in statusMeta
-    if (evalOn && evalResults.length > 0 && state.status === 'playing') {
+    if (evalOn && evalComputing && state.status === 'playing') {
+      el.statusMeta.textContent = t('evalComputing');
+    } else if (evalOn && evalResults.length > 0 && state.status === 'playing') {
       const best = evalResults[0];
       const pct = Math.round(best.winRate * 100);
       const lead = best.scoreDiff >= 0 ? `+${best.scoreDiff}` : String(best.scoreDiff);
@@ -861,13 +933,16 @@
 
     // Action bar buttons state
     const isOnline = mode === 'online' || mode === 'spectate';
-    el.undoBtn.disabled = isOnline || aiThinking || state.history.length === 0;
+    const canOnlineUndo = mode === 'online' && pvpSession && pvpSession.isOpen() && !pendingUndoRequest && state.history.length > 0;
+    el.undoBtn.disabled = mode === 'spectate' || aiThinking || (mode === 'online' ? !canOnlineUndo : state.history.length === 0);
     el.redoBtn.disabled = isOnline || aiThinking || state.redoStack.length === 0;
     el.swapBtn.disabled = isOnline || aiThinking || state.status !== 'playing';
     el.passBtn.disabled = mode === 'spectate' || aiThinking || state.status !== 'playing' || (mode === 'ai' && state.turn !== humanColor) || (mode === 'online' && state.turn !== pvpMyColor);
     el.evalBtn.disabled = !canUseEval() || state.status !== 'playing';
     el.evalBtn.setAttribute('aria-pressed', String(evalOn && canUseEval()));
+    el.evalBtn.classList.toggle('is-computing', evalOn && evalComputing);
     el.studyEvalBtn.setAttribute('aria-pressed', String(evalOn));
+    el.studyEvalBtn.classList.toggle('is-computing', evalOn && evalComputing);
   }
 
   function renderMoveLog() {
@@ -934,17 +1009,32 @@
     renderAll();
   }
 
+  function resetSetupClearConfirm() {
+    setupClearArmed = false;
+    if (setupClearTimer) { clearTimeout(setupClearTimer); setupClearTimer = null; }
+    el.setupClearBtn.textContent = t('setupClear');
+    el.setupClearBtn.classList.remove('danger-btn');
+  }
+
   function updateSetupUI() {
     el.setupBrushBlack.setAttribute('aria-pressed', String(setupBrush === E.BLACK));
     el.setupBrushWhite.setAttribute('aria-pressed', String(setupBrush === E.WHITE));
     el.setupBrushEmpty.setAttribute('aria-pressed', String(setupBrush === E.EMPTY));
-    el.setupTurnBtn.textContent = state.turn === E.BLACK ? `● ${t('blackTurn')}` : `○ ${t('whiteTurn')}`;
-    el.setupKomiBtn.textContent = `${t('komiLabel')} ${state.komi}`;
+    el.setupTurnBtn.textContent = (state.turn === E.BLACK ? `● ${t('blackTurn')}` : `○ ${t('whiteTurn')}`) + ' ↻';
+    el.setupKomiBtn.textContent = `${t('komiLabel')} ${state.komi} ↻`;
+    if (!setupClearArmed) el.setupClearBtn.textContent = t('setupClear');
+  }
+
+  function clearStudyWrong() {
+    studyWrongIdx = -1;
+    if (studyWrongTimer) { clearTimeout(studyWrongTimer); studyWrongTimer = null; }
   }
 
   // Study Mode (Classics & Tsumego)
   function stopStudyAutoPlay() {
     if (studyPlayTimer) { clearInterval(studyPlayTimer); studyPlayTimer = null; }
+    if (studyReplyTimer) { clearTimeout(studyReplyTimer); studyReplyTimer = null; }
+    clearStudyWrong();
     el.studyPlayBtn.setAttribute('aria-pressed', 'false');
     el.studyPlayLabel.textContent = t('studyPlay');
   }
@@ -1059,7 +1149,8 @@
     }
     pvpRoomCode = '';
     pvpSpectatorCount = 0;
-    pendingAssistProposal = null;
+    pendingConsent = null;
+    pendingUndoRequest = false;
     el.pvpConsentBanner.hidden = true;
   }
 
@@ -1107,6 +1198,9 @@
           if (el.pvpDialog.open) el.pvpDialog.close();
           showToast(t('pvpConnected'));
           renderAll();
+        } else if (st === 'reconnecting') {
+          el.pvpModalStatus.textContent = t('pvpReconnecting');
+          showToast(t('pvpReconnecting'));
         } else if (st === 'disconnected') {
           const msg = !navigator.onLine ? t('pvpSelfOffline') : t('pvpDisconnected');
           el.pvpModalStatus.textContent = msg;
@@ -1127,7 +1221,9 @@
           pos: E.encodePosition(E.createState({ board: state.initialBoard, turn: state.initialTurn, komi: state.komi })),
           moves: state.history.map(m => ({ idx: m.idx, pass: m.pass })),
           status: state.status,
-          dead: Array.from(state.deadStones)
+          dead: Array.from(state.deadStones),
+          winner: state.winner,
+          winReason: state.winReason
         });
       },
       onMessage(msg) {
@@ -1145,6 +1241,15 @@
           }
           if (msg.status === 'scoring' && Array.isArray(msg.dead)) {
             E.setDeadStonesMask(base, msg.dead);
+          } else if (msg.status === 'finished') {
+            if (msg.winReason === 'score') {
+              if (Array.isArray(msg.dead)) E.setDeadStonesMask(base, msg.dead);
+              if (base.status !== 'scoring') base.status = 'scoring';
+              E.finalizeScore(base);
+              if (msg.winner) base.winner = msg.winner;
+            } else if (msg.winner === E.BLACK || msg.winner === E.WHITE) {
+              E.resign(base, E.opponent(msg.winner), msg.winReason || 'resign');
+            }
           }
           state = base;
           if (el.pvpDialog.open) el.pvpDialog.close();
@@ -1190,7 +1295,7 @@
           broadcastSpectatorState();
           renderAll();
         } else if (msg.type === 'assist_req') {
-          pendingAssistProposal = msg.rule;
+          pendingConsent = { kind: 'assist', rule: msg.rule };
           const label = t('assist' + msg.rule[0].toUpperCase() + msg.rule.slice(1));
           el.pvpConsentText.textContent = t('pvpAssistRequest', { rule: label });
           el.pvpConsentBanner.hidden = false;
@@ -1205,6 +1310,24 @@
           } else {
             el.pvpMidAssistSelect.value = assistRule;
             showToast(t('pvpAssistDeclined'));
+          }
+        } else if (msg.type === 'undo_req') {
+          if (!Number.isInteger(msg.ply) || msg.ply !== state.history.length || state.history.length === 0) return;
+          pendingConsent = { kind: 'undo', ply: msg.ply };
+          el.pvpConsentText.textContent = t('pvpUndoRequest');
+          el.pvpConsentBanner.hidden = false;
+        } else if (msg.type === 'undo_resp') {
+          pendingUndoRequest = false;
+          if (msg.accepted && msg.ply === state.history.length && state.history.length > 0) {
+            E.undo(state);
+            myScoreAgreed = false;
+            peerScoreAgreed = false;
+            broadcastSpectatorState();
+            showToast(t('pvpUndoAccepted'));
+            renderAll();
+          } else {
+            showToast(t('pvpUndoDeclined'));
+            updateStatus();
           }
         }
       }
@@ -1371,17 +1494,31 @@
   if (el.errorResetBtn) el.errorResetBtn.addEventListener('click', () => { clearPrefs(); if (window.history && typeof window.history.go === 'function') window.history.go(0); });
   if (el.errorDismissBtn) el.errorDismissBtn.addEventListener('click', () => { el.errorBanner.hidden = true; });
 
-  el.quickShareBtn.addEventListener('click', () => {
+  function openShareDialog(expandIo) {
     const inOnline = mode === 'online' && pvpRoomCode;
     el.shareRoomBox.hidden = !inOnline;
     if (inOnline) {
       el.shareRoomDesc.textContent = `${t('pvpRoomCode')}: ${pvpRoomCode}`;
     }
+    if (el.sgfIoDetails) {
+      el.sgfIoDetails.open = Boolean(expandIo);
+      if (expandIo) el.ioImportInput.value = '';
+    }
     el.shareDialog.showModal();
-  });
+  }
+
+  el.quickShareBtn.addEventListener('click', () => openShareDialog(false));
 
   el.undoBtn.addEventListener('click', () => {
-    if (mode === 'online' || mode === 'spectate' || aiThinking) return;
+    if (mode === 'spectate' || aiThinking) return;
+    if (mode === 'online') {
+      if (!pvpSession || !pvpSession.isOpen() || pendingUndoRequest || state.history.length === 0) return;
+      pendingUndoRequest = true;
+      pvpSession.send({ type: 'undo_req', ply: state.history.length });
+      showToast(t('pvpUndoWaiting'), el.undoBtn);
+      updateStatus();
+      return;
+    }
     if (mode === 'ai') {
       E.undo(state);
       if (state.turn !== humanColor && state.history.length > 0) E.undo(state);
@@ -1399,6 +1536,7 @@
   });
 
   el.swapBtn.addEventListener('click', () => {
+    if (el.modesDialog.open) el.modesDialog.close();
     if (mode === 'online' || mode === 'spectate' || aiThinking) return;
     if (mode === 'ai') {
       humanColor = E.opponent(humanColor);
@@ -1525,8 +1663,17 @@
     if (mode === 'ai' && humanColor === E.WHITE) triggerAI();
   });
 
+  function resetResignConfirm() {
+    resignConfirmArmed = false;
+    if (resignConfirmTimer) { clearTimeout(resignConfirmTimer); resignConfirmTimer = null; }
+    const label = el.resignMenuBtn.querySelector('strong');
+    if (label) label.textContent = t('resignBtn');
+  }
+
   // Modes dialog
   el.menuBtn.addEventListener('click', () => {
+    resetResignConfirm();
+    el.swapBtn.hidden = mode === 'online' || mode === 'spectate' || mode === 'study' || mode === 'setup' || state.status !== 'playing';
     el.resignMenuBtn.hidden = state.status !== 'playing' || mode === 'study' || mode === 'setup' || mode === 'spectate';
     el.modesDialog.showModal();
   });
@@ -1554,16 +1701,19 @@
   });
   el.ioModeBtn.addEventListener('click', () => {
     el.modesDialog.close();
-    el.ioImportInput.value = '';
-    el.ioDialog.showModal();
-  });
-  el.notationModeBtn.addEventListener('click', () => {
-    el.modesDialog.close();
-    el.quickShareBtn.click();
+    openShareDialog(true);
   });
   el.resignMenuBtn.addEventListener('click', () => {
-    el.modesDialog.close();
     if (state.status !== 'playing') return;
+    if (!resignConfirmArmed) {
+      resignConfirmArmed = true;
+      const label = el.resignMenuBtn.querySelector('strong');
+      if (label) label.textContent = t('resignConfirm');
+      resignConfirmTimer = setTimeout(resetResignConfirm, 3000);
+      return;
+    }
+    resetResignConfirm();
+    el.modesDialog.close();
     const loser = mode === 'ai' ? humanColor : mode === 'online' ? pvpMyColor : state.turn;
     E.resign(state, loser, 'resign');
     if (mode === 'online' && pvpSession) {
@@ -1588,25 +1738,41 @@
     updateSetupUI();
   });
   el.setupClearBtn.addEventListener('click', () => {
+    let hasStone = false;
+    for (let i = 0; i < E.CELLS; i++) if (state.board[i] !== E.EMPTY) { hasStone = true; break; }
+    if (hasStone && !setupClearArmed) {
+      setupClearArmed = true;
+      el.setupClearBtn.textContent = t('setupClearConfirm');
+      el.setupClearBtn.classList.add('danger-btn');
+      setupClearTimer = setTimeout(resetSetupClearConfirm, 3000);
+      return;
+    }
+    resetSetupClearConfirm();
     state.board.fill(E.EMPTY);
     state.initialBoard.fill(E.EMPTY);
     renderBoard();
   });
   el.setupCancelBtn.addEventListener('click', () => {
+    resetSetupClearConfirm();
     if (setupBackupState) state = setupBackupState;
     mode = 'ai';
     renderAll();
   });
   el.setupStartBtn.addEventListener('click', () => {
+    // Prevent starting with zero-liberty ghost dead stones
+    for (let i = 0; i < E.CELLS; i++) {
+      if (state.board[i] !== E.EMPTY && E.countLiberties(state.board, i) === 0) {
+        showToast(t('setupZeroLiberty'), el.setupStartBtn);
+        return;
+      }
+    }
+    resetSetupClearConfirm();
     state = E.createState({ board: state.board, turn: state.turn, komi: state.komi });
     humanColor = state.turn;
     mode = 'ai';
     renderAll();
   });
-  el.setupShareBtn.addEventListener('click', () => {
-    renderQrInto(el.qrBox, buildShareUrl());
-    el.qrDialog.showModal();
-  });
+  el.setupShareBtn.addEventListener('click', () => shareLink(el.setupShareBtn, { includeRoom: false }));
 
   // Study mode controls
   el.studySearch.addEventListener('input', renderStudyList);
@@ -1628,6 +1794,10 @@
   el.studyEvalBtn.addEventListener('click', () => { evalOn = !evalOn; renderAll(); });
   el.studyGuessBtn.addEventListener('click', () => {
     studyGuessMode = !studyGuessMode;
+    if (!studyGuessMode) {
+      if (studyReplyTimer) { clearTimeout(studyReplyTimer); studyReplyTimer = null; }
+      clearStudyWrong();
+    }
     el.studyGuessBtn.setAttribute('aria-pressed', String(studyGuessMode));
     el.studyStatus.textContent = '';
   });
@@ -1638,10 +1808,7 @@
     mode = 'ai';
     renderAll();
   });
-  el.studyShareBtn.addEventListener('click', () => {
-    renderQrInto(el.qrBox, buildShareUrl());
-    el.qrDialog.showModal();
-  });
+  el.studyShareBtn.addEventListener('click', () => shareLink(el.studyShareBtn, { includeRoom: false }));
   el.studyListBtn.addEventListener('click', openStudyLibrary);
   el.studyExitBtn.addEventListener('click', () => {
     stopStudyAutoPlay();
@@ -1668,7 +1835,7 @@
     state = parsed.state;
     mode = 'ai';
     humanColor = state.turn;
-    el.ioDialog.close();
+    el.shareDialog.close();
     showToast(t('importOk'));
     renderAll();
   });
@@ -1678,11 +1845,10 @@
   el.shareBoardBtn.addEventListener('click', () => exportBoardPng(el.shareBoardBtn));
   el.showQrBtn.addEventListener('click', () => {
     el.shareDialog.close();
-    renderQrInto(el.qrBox, buildShareUrl());
+    renderQrInto(el.qrBox, buildShareUrl({ includeRoom: false }));
     el.qrDialog.showModal();
   });
   el.copyShareUrlBtn.addEventListener('click', () => copyText(buildShareUrl({ includeRoom: false }), el.copyShareUrlBtn));
-  el.copyNotationBtn.addEventListener('click', () => copyText(E.exportSGF(state, { app: 'TaiOne Go 9x9' }), el.copyNotationBtn));
   el.shareRoomLinkBtn.addEventListener('click', () => copyText(buildShareUrl(), el.shareRoomLinkBtn));
   el.shareRoomQrBtn.addEventListener('click', () => {
     el.shareDialog.close();
@@ -1746,20 +1912,38 @@
     showToast(t('pvpAssistWaiting'), el.pvpMidAssistSelect);
   });
   el.pvpAcceptBtn.addEventListener('click', () => {
-    if (!pendingAssistProposal || !pvpSession) return;
-    assistRule = pendingAssistProposal;
-    pendingAssistProposal = null;
+    if (!pendingConsent || !pvpSession) return;
+    const consent = pendingConsent;
+    pendingConsent = null;
     el.pvpConsentBanner.hidden = true;
-    el.pvpMidAssistSelect.value = assistRule;
-    pvpSession.send({ type: 'assist_resp', accepted: true, rule: assistRule });
-    renderAll();
+    if (consent.kind === 'assist') {
+      assistRule = consent.rule;
+      el.pvpMidAssistSelect.value = assistRule;
+      pvpSession.send({ type: 'assist_resp', accepted: true, rule: assistRule });
+      renderAll();
+    } else if (consent.kind === 'undo') {
+      const ok = consent.ply === state.history.length && state.history.length > 0;
+      pvpSession.send({ type: 'undo_resp', accepted: ok, ply: consent.ply });
+      if (ok) {
+        E.undo(state);
+        myScoreAgreed = false;
+        peerScoreAgreed = false;
+        broadcastSpectatorState();
+        showToast(t('pvpUndoAccepted'));
+        renderAll();
+      }
+    }
   });
   el.pvpDeclineBtn.addEventListener('click', () => {
-    if (!pendingAssistProposal || !pvpSession) return;
-    const prop = pendingAssistProposal;
-    pendingAssistProposal = null;
+    if (!pendingConsent || !pvpSession) return;
+    const consent = pendingConsent;
+    pendingConsent = null;
     el.pvpConsentBanner.hidden = true;
-    pvpSession.send({ type: 'assist_resp', accepted: false, rule: prop });
+    if (consent.kind === 'assist') {
+      pvpSession.send({ type: 'assist_resp', accepted: false, rule: consent.rule });
+    } else if (consent.kind === 'undo') {
+      pvpSession.send({ type: 'undo_resp', accepted: false, ply: consent.ply });
+    }
   });
 
   // Expose update-safety check for site.js
