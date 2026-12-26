@@ -360,7 +360,10 @@ select, button, input, textarea {
 .action-bar button:active:not(:disabled),
 .study-controls button:active:not(:disabled),
 .setup-actions button:active:not(:disabled) { transform: scale(0.97); }
-.action-bar button:disabled { opacity: 0.42; cursor: not-allowed; }
+.action-bar button:disabled,
+.study-controls button:disabled,
+.pill-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+.pill-btn[hidden] { display: none; }
 .action-bar button[aria-pressed="true"],
 .study-controls button[aria-pressed="true"],
 .pill-btn[aria-pressed="true"],
@@ -1045,6 +1048,7 @@ dialog::backdrop { background: rgba(25, 24, 20, 0.45); }
       </div>
       <div class="study-pills">
         <button id="studyGuessBtn" type="button" class="pill-btn" aria-pressed="false" data-text="studyGuessMode">Guess move</button>
+        <button id="studyHintBtn" type="button" class="pill-btn" hidden data-text="studyHint">💡 Hint</button>
         <button id="studyTakeoverBtn" type="button" class="pill-btn" data-text="studyTakeover">Play from here</button>
         <button id="studyShareBtn" type="button" class="pill-btn" data-text="studyShare">Share</button>
         <button id="studyListBtn" type="button" class="pill-btn" data-text="studyLibrary">Library</button>
@@ -1135,7 +1139,7 @@ SOFTWARE.</pre></details>
     <div class="menu-stack">
       <button id="soloAiBtn" type="button" class="menu-item">
         <strong data-text="soloAiMode">Single-player vs AI</strong>
-        <span data-text="soloAiDesc">Play against the 6-level MCTS + RAVE 9×9 Go engine</span>
+        <span data-text="soloAiDesc">6-level pure-JS MCTS + RAVE engine (strength scales with playouts &amp; device speed)</span>
       </button>
       <button id="pvpModeBtn" type="button" class="menu-item">
         <strong data-text="pvpMode">Two-player match</strong>
@@ -1143,7 +1147,7 @@ SOFTWARE.</pre></details>
       </button>
       <button id="studyLibraryBtn" type="button" class="menu-item">
         <strong data-text="studyMode">Classic games &amp; tsumego</strong>
-        <span data-text="studyDesc">Replay 9×9 master games, openings, life-and-death tsumego &amp; tesuji</span>
+        <span data-text="studyDesc">Replay curated 9×9 game excerpts, openings, life-and-death tsumego &amp; tesuji</span>
       </button>
       <button id="endgameBtn" type="button" class="menu-item">
         <strong data-text="endgameMode">Endgame / Tsumego setup</strong>
@@ -1343,7 +1347,7 @@ SOFTWARE.</pre></details>
     </div>
   </div>
 <script>
-const RELEASE = 'v003';
+const RELEASE = 'v004';
 </script>
 <script>
 'use strict';
@@ -1360,9 +1364,9 @@ const baseEn = {
   level1: 'Lv.1 Beginner',
   level2: 'Lv.2 Casual',
   level3: 'Lv.3 Intermediate',
-  level4: 'Lv.4 Advanced',
-  level5: 'Lv.5 Expert',
-  level6: 'Lv.6 Master',
+  level4: 'Lv.4 Skilled',
+  level5: 'Lv.5 Strong',
+  level6: 'Lv.6 Maximum',
   modeAi: 'vs AI',
   modeLocal: 'Local 2P',
   modeOnline: 'Online P2P',
@@ -1417,11 +1421,11 @@ const baseEn = {
   illegalSuicide: 'Illegal move: Suicide is not allowed.',
   playAsLabel: 'Play as',
   soloAiMode: 'Single-player vs AI',
-  soloAiDesc: 'Play against the 6-level MCTS + RAVE 9×9 Go engine',
+  soloAiDesc: '6-level pure-JS MCTS + RAVE engine (strength scales with playouts & device speed)',
   pvpMode: 'Two-player match',
   pvpDesc: 'Online P2P room with QR code (up to 8 spectators) or same-device 2P',
   studyMode: 'Classic games & tsumego',
-  studyDesc: 'Replay 9×9 master games, openings, life-and-death tsumego & tesuji',
+  studyDesc: 'Replay curated 9×9 game excerpts, openings, life-and-death tsumego & tesuji',
   endgameMode: 'Endgame / Tsumego setup',
   endgameDesc: 'Place stones freely, set turn & komi, share via QR, or play from here',
   ioTitle: 'Save / load SGF & notation',
@@ -1444,6 +1448,7 @@ const baseEn = {
   studyPause: 'Pause',
   studyNext: 'Next',
   studyGuessMode: 'Guess move',
+  studyHint: '💡 Hint',
   studyTakeover: 'Play from here',
   studyShare: 'Share',
   studyLibrary: 'Library',
@@ -1454,10 +1459,28 @@ const baseEn = {
   catOpening: 'Openings',
   catTsumego: 'Tsumego',
   catTesuji: 'Tesuji',
+  studyGuessReady: 'Guess mode: tap the next move on the board.',
   studyGuessRight: 'Correct! That is the book move.',
   studyGuessReply: 'Opponent replied — your turn to guess!',
   studyGuessDone: 'Solved! You completed the sequence.',
   studyGuessWrong: 'Not the book move — try again or tap Next.',
+  studyHintZone: 'Hint 1/2: Look in {zone} ({range}).',
+  studyHintExact: 'Hint 2/2: Correct move is at {coord}.',
+  studyHintPass: 'Hint: Pass is the book move here.',
+  studyGuessStats: 'Pure: {hits}/{total} ({pct}%) · Hints: {hints}',
+  zone_0_0: '↖ top-left',
+  zone_0_1: '↑ top',
+  zone_0_2: '↗ top-right',
+  zone_1_0: '← left',
+  zone_1_1: '◎ center',
+  zone_1_2: '→ right',
+  zone_2_0: '↙ bottom-left',
+  zone_2_1: '↓ bottom',
+  zone_2_2: '↘ bottom-right',
+  moveZero: 'Move 0',
+  moveCount: 'Move {n}',
+  studyMoveProgress: 'Move {cur} / {total}',
+  moveChipLabel: 'Move {n}: {side} {coord}',
   copySgf: 'Copy SGF',
   copySgfDesc: 'Standard Smart Game Format (SZ[9], KM, moves)',
   copyNotation: 'Copy text notation',
@@ -1518,7 +1541,7 @@ const baseEn = {
   rulesTitle: 'Rules & Scoring',
   rulesDesc1: 'Chinese Area Scoring (Tromp-Taylor): your score equals your live stones on the board plus empty intersections surrounded solely by your color. White receives Komi (default 7.5 points) to balance Black moving first.',
   rulesDesc2: 'Ko & Suicide: immediate Ko recapture and global board repetition (Positional Superko) are forbidden. Suicide moves are not allowed. After two consecutive Passes, tap any dead group to mark it before confirming the final score.',
-  evalExplain: 'Evaluate: shows top recommended moves and expected win rate. In single-player mode against Lv.1–Lv.5, the win rate reflects your expected win probability against that AI level without hiding obvious blunders; against Lv.6, in 2P, Study, or Endgame, it shows objective best-play win rate and estimated point lead.',
+  evalExplain: 'Evaluate: pure-JS MCTS + RAVE search (L4–L6 use 180 / 380 / 1,350 fixed playouts; Evaluate runs 200 / 450 / 950 ms). Against Lv.1–Lv.5, win rate reflects expected probability vs that AI level without hiding blunders; against Lv.6, 2P, Study, or Endgame, it shows the engine\'s best-play estimate. Actual strength depends on search depth, time budget, and device speed (lighter than neural-network engines like KataGo; no ELO/dan equivalence is claimed).',
   checkUpdate: 'Check for updates and install',
   updates: 'Updates only install when you tap "Check for updates and install" above.',
   browserUpdates: 'In a browser tab, updates check automatically when online on open or reload.',
@@ -1556,9 +1579,9 @@ const overrides = {
     level1: 'Lv.1 入門',
     level2: 'Lv.2 休閒',
     level3: 'Lv.3 進階',
-    level4: 'Lv.4 業餘強手',
-    level5: 'Lv.5 高段',
-    level6: 'Lv.6 大師',
+    level4: 'Lv.4 熟練',
+    level5: 'Lv.5 強手',
+    level6: 'Lv.6 最強',
     modeAi: '單人對電腦',
     modeLocal: '同機雙人',
     modeOnline: '連線雙人',
@@ -1602,9 +1625,9 @@ const overrides = {
     setupClearConfirm: '再點一次清空',
     setupZeroLiberty: '無法開局：盤面上有零氣死子，請先移除或補氣。',
     studyGuessReply: '對手已應手，請猜下一手！',
-    studyGuessDone: '解題完成！已走完所有正解步。',
+    studyGuessDone: '解題完成！已走完所有正解手。',
     pvpReconnecting: '正在重新連線至房間…',
-    pvpUndoRequest: '對方請求悔棋一步，是否同意？',
+    pvpUndoRequest: '對方請求悔棋一手，是否同意？',
     pvpUndoWaiting: '等待對方同意悔棋…',
     pvpUndoAccepted: '雙方已同意悔棋。',
     pvpUndoDeclined: '對方拒絕了悔棋請求。',
@@ -1622,11 +1645,11 @@ const overrides = {
     illegalSuicide: '禁著點：禁止自殺手。',
     playAsLabel: '執子',
     soloAiMode: '單人對電腦',
-    soloAiDesc: '挑戰六級 MCTS + RAVE 9×9 圍棋引擎',
+    soloAiDesc: '純 JS 六級 MCTS + RAVE 引擎（棋力隨模擬次數與裝置速度而定，免載入權重）',
     pvpMode: '二人對戰',
     pvpDesc: '線上 P2P 4 碼開房＋QR 掃碼（最多 8 人觀戰）或同機雙人對弈',
     studyMode: '名局打譜／詰棋',
-    studyDesc: '精選 9 路名局、開局定石、死活詰棋與手筋題庫，支援猜著與接手',
+    studyDesc: '精選 9 路精彩片段、開局定石、死活詰棋與手筋題庫，支援猜著與接手',
     endgameMode: '擺殘局／詰棋擺盤',
     endgameDesc: '自由擺設黑白棋子、切換先手與貼目，產生分享連結與 QR Code',
     ioTitle: '存／讀棋譜（SGF）',
@@ -1647,6 +1670,7 @@ const overrides = {
     studyPause: '暫停',
     studyNext: '下步',
     studyGuessMode: '猜著練習',
+    studyHint: '💡 提示',
     studyTakeover: '從此接手',
     studyShare: '分享',
     studyLibrary: '題庫',
@@ -1657,8 +1681,26 @@ const overrides = {
     catOpening: '開局定石',
     catTsumego: '死活詰棋',
     catTesuji: '手筋對殺',
+    studyGuessReady: '猜著模式：請在棋盤上點選下一手。',
     studyGuessRight: '答對了！正是本局正解。',
     studyGuessWrong: '不是這手喔，再想想或按「下步」查看。',
+    studyHintZone: '提示 1/2：請留意{zone}（{range}）一帶。',
+    studyHintExact: '提示 2/2：正解落點在 {coord}。',
+    studyHintPass: '提示：此處正解為停著（Pass）。',
+    studyGuessStats: '純命中 {hits}/{total}（{pct}%）· 提示 {hints} 次',
+    zone_0_0: '↖ 左上角',
+    zone_0_1: '↑ 上邊',
+    zone_0_2: '↗ 右上角',
+    zone_1_0: '← 左邊',
+    zone_1_1: '◎ 中腹',
+    zone_1_2: '→ 右邊',
+    zone_2_0: '↙ 左下角',
+    zone_2_1: '↓ 下邊',
+    zone_2_2: '↘ 右下角',
+    moveZero: '0 手',
+    moveCount: '第 {n} 手',
+    studyMoveProgress: '第 {cur} / {total} 手',
+    moveChipLabel: '第 {n} 手：{side} {coord}',
     copySgf: '複製 SGF 棋譜',
     copySgfDesc: '標準圍棋 SGF 格式（SZ[9]、KM、手順）',
     copyNotation: '複製文字棋譜',
@@ -1714,7 +1756,7 @@ const overrides = {
     rulesTitle: '規則與點目說明',
     rulesDesc1: '中國數子法（Tromp-Taylor 面積計分）：雙方得分等於「盤面活子數＋己方獨自圍住的空點數」。白方獲得貼目（預設 7.5 目）以平衡黑棋先手優勢。',
     rulesDesc2: '打劫與禁著：禁止單劫立即回提與全局同形再現（Positional Superko），亦禁止自殺手。雙方連續停著（Pass）後進入終局點目，點擊死子群組即可標記並即時計算勝負。',
-    evalExplain: '◎ 評估說明：顯示最強推薦著手與勝率。單人對 Lv.1～Lv.5 時，勝率依當前對手難度反映實際預期勝率（但不掩蓋明顯送死失誤）；對 Lv.6、雙人、打譜與擺殘局時顯示客觀最強勝率與預估目差。',
+    evalExplain: '◎ 評估說明：採用純 JS MCTS + RAVE 搜尋（Lv.4～Lv.6 固定 180 / 380 / 1,350 次模擬；評估時限 200 / 450 / 950 ms）。單人對 Lv.1～Lv.5 時依當前對手難度換算預期勝率（不掩蓋明顯失誤）；對 Lv.6、雙人、打譜與擺殘局顯示引擎最佳估計。實際棋力受搜尋深度、時限與裝置運算效能影響，未採用神經網路評估（不宣稱換算 ELO 或人類段位）。',
     checkUpdate: '檢查更新並安裝',
     updates: '獨立安裝版只在你按下上方「檢查更新並安裝」時才會更新。',
     browserUpdates: '在一般瀏覽器分頁開啟或重新整理時，連網會自動檢查更新。',
@@ -1749,9 +1791,9 @@ const overrides = {
     level1: 'Lv.1 入门',
     level2: 'Lv.2 休闲',
     level3: 'Lv.3 进阶',
-    level4: 'Lv.4 业余强手',
-    level5: 'Lv.5 高段',
-    level6: 'Lv.6 大师',
+    level4: 'Lv.4 熟练',
+    level5: 'Lv.5 强手',
+    level6: 'Lv.6 最强',
     modeAi: '单人对电脑',
     modeLocal: '同机双人',
     modeOnline: '联机双人',
@@ -1782,9 +1824,13 @@ const overrides = {
     undo: '悔棋',
     redo: '前进',
     swapSides: '换手',
+    swapSidesDesc: '切换执黑执白，或在双人模式中切换当前行棋方',
     passMove: '停着',
     resignBtn: '认输',
+    resignConfirm: '再次点击确认认输',
     evaluate: '评估',
+    evalStrengthLabel: '评估强度',
+    evalComputing: '评估中…',
     evalFast: '快速',
     evalDeep: '深度',
     evalUltra: '极限',
@@ -1802,11 +1848,11 @@ const overrides = {
     illegalSuicide: '禁着点：禁止自杀手。',
     playAsLabel: '执子',
     soloAiMode: '单人对电脑',
-    soloAiDesc: '挑战六级 MCTS + RAVE 9×9 围棋引擎',
+    soloAiDesc: '纯 JS 六级 MCTS + RAVE 引擎（棋力随模拟次数与设备速度而定，免加载权重）',
     pvpMode: '双人对战',
     pvpDesc: '联机 P2P 4 码开房＋二维码（最多 8 人观战）或同机双人',
     studyMode: '名局打谱／死活题',
-    studyDesc: '精选 9 路名局、布局定式、死活题与手筋题库',
+    studyDesc: '精选 9 路精彩片段、布局定式、死活题与手筋题库',
     endgameMode: '摆残局／死活摆盘',
     endgameDesc: '自由摆设黑白子、切换先手与贴目并生成分享链接',
     ioTitle: '存／读棋谱（SGF）',
@@ -1819,14 +1865,17 @@ const overrides = {
     setupShare: '分享残局',
     setupHint: '点选上方棋子，再点击棋盘交叉点摆放。',
     setupClear: '清空棋盘',
+    setupClearConfirm: '再点一次清空',
     setupCancel: '取消',
     setupStart: '开始对弈',
+    setupZeroLiberty: '无法开局：盘面上有零气死子，请先移除或补气。',
     studyStartChip: '开局',
     studyPrev: '上步',
     studyPlay: '播放',
     studyPause: '暂停',
     studyNext: '下步',
     studyGuessMode: '猜着练习',
+    studyHint: '💡 提示',
     studyTakeover: '从此接手',
     studyShare: '分享',
     studyLibrary: '题库',
@@ -1837,8 +1886,28 @@ const overrides = {
     catOpening: '布局定式',
     catTsumego: '死活题',
     catTesuji: '手筋对杀',
+    studyGuessReady: '猜着模式：请在棋盘上点选下一手。',
     studyGuessRight: '答对了！正是本局正解。',
+    studyGuessReply: '对手已应手，请猜下一手！',
+    studyGuessDone: '解题完成！已走完所有正解手。',
     studyGuessWrong: '不是这手哦，再想想或点“下步”。',
+    studyHintZone: '提示 1/2：请留意{zone}（{range}）一带。',
+    studyHintExact: '提示 2/2：正解落点在 {coord}。',
+    studyHintPass: '提示：此处正解为停着（Pass）。',
+    studyGuessStats: '纯命中 {hits}/{total}（{pct}%）· 提示 {hints} 次',
+    zone_0_0: '↖ 左上角',
+    zone_0_1: '↑ 上边',
+    zone_0_2: '↗ 右上角',
+    zone_1_0: '← 左边',
+    zone_1_1: '◎ 中腹',
+    zone_1_2: '→ 右边',
+    zone_2_0: '↙ 左下角',
+    zone_2_1: '↓ 下边',
+    zone_2_2: '↘ 右下角',
+    moveZero: '0 手',
+    moveCount: '第 {n} 手',
+    studyMoveProgress: '第 {cur} / {total} 手',
+    moveChipLabel: '第 {n} 手：{side} {coord}',
     copySgf: '复制 SGF 棋谱',
     copySgfDesc: '标准围棋 SGF 格式（SZ[9]、KM、手顺）',
     copyNotation: '复制文字棋谱',
@@ -1881,6 +1950,7 @@ const overrides = {
     pvpSpectating: '只读观战中（实时同步）。',
     pvpSpectators: '{n} 人观战',
     pvpDisconnected: '对手已断开连接。',
+    pvpReconnecting: '正在重新连接至房间…',
     pvpSelfOffline: '您当前已离线，请检查网络。',
     pvpRoomNotFound: '找不到房间或连接超时。',
     pvpAccept: '同意',
@@ -1889,12 +1959,16 @@ const overrides = {
     pvpAssistWaiting: '等待对手同意电脑辅助设置…',
     pvpAssistUpdated: '电脑辅助已更新：{rule}',
     pvpAssistDeclined: '对手拒绝了电脑辅助变更。',
+    pvpUndoRequest: '对方请求悔棋一手，是否同意？',
+    pvpUndoWaiting: '等待对方同意悔棋…',
+    pvpUndoAccepted: '双方已同意悔棋。',
+    pvpUndoDeclined: '对方拒绝了悔棋请求。',
     pvpYourTurn: '轮到你',
     pvpOppTurn: '轮到对手',
     rulesTitle: '规则与点目说明',
     rulesDesc1: '中国数子法（Tromp-Taylor 面积计分）：得分等于“盘面活子数＋己方围住的空点数”。白方贴目（默认 7.5 目）平衡黑棋先手。',
     rulesDesc2: '打劫与禁着：禁止打劫立即回提与全局同形再现（Positional Superko），禁止自杀手。双方连续停着后点击死子确认终局点目。',
-    evalExplain: '◎ 评估说明：显示最强推荐着法与胜率。单人对 Lv.1～Lv.5 时按对手实力反映预期胜率；对 Lv.6、双人、打谱与残局显示客观最强胜率与目差。',
+    evalExplain: '◎ 评估说明：采用纯 JS MCTS + RAVE 搜索（Lv.4～Lv.6 固定 180 / 380 / 1,350 次模拟；评估时限 200 / 450 / 950 ms）。单人对 Lv.1～Lv.5 时按当前对手难度换算预期胜率（不掩盖明显失误）；对 Lv.6、双人、打谱与摆残局显示引擎最佳估计。实际棋力受搜索深度、时限与设备运算效能影响，未采用神经网络评估（不宣称换算 ELO 或人类段位）。',
     checkUpdate: '检查更新并安装',
     updates: '独立安装版仅在您点击上方“检查更新并安装”时更新。',
     browserUpdates: '在浏览器标签页打开或刷新时，联网会自动检查更新。',
@@ -1921,7 +1995,15 @@ const overrides = {
   },
   ja: {
     autoLang: '自動検出', appTitle: '9路囲碁', help: 'ヘルプ', share: '共有',
-    level1: 'Lv.1 入門', level2: 'Lv.2 初級', level3: 'Lv.3 中級', level4: 'Lv.4 上級', level5: 'Lv.5 有段', level6: 'Lv.6 マスター',
+    level1: 'Lv.1 入門', level2: 'Lv.2 初級', level3: 'Lv.3 中級', level4: 'Lv.4 上級', level5: 'Lv.5 強手', level6: 'Lv.6 最強',
+    soloAiDesc: '純JS 6段階 MCTS + RAVE エンジン（探索回数と端末速度に応じて強さが変わります）',
+    evalExplain: '評価：純JS MCTS + RAVE 探索（Lv.4～6 は 180 / 380 / 1,350 回固定、評価は 200 / 450 / 950 ms）。Lv.1～5 戦では対戦難度に応じた期待勝率を表示し、実力は探索深さ・制限時間・端末性能に依存します（ニューラルネットや ELO・段位換算は非対応）。',
+    moveZero: '0手', moveCount: '{n}手目', studyMoveProgress: '{cur} / {total}手', moveChipLabel: '{n}手目：{side} {coord}',
+    studyHint: '💡 ヒント', studyGuessReady: '次の一手モード：盤上の正解をタップしてください。',
+    studyHintZone: 'ヒント 1/2：{zone}（{range}）付近を見てみましょう。',
+    studyHintExact: 'ヒント 2/2：正解は {coord} です。', studyHintPass: 'ヒント：ここはパスが正解です。',
+    studyGuessStats: '正答 {hits}/{total}（{pct}%）· ヒント {hints} 回',
+    zone_0_0: '↖ 左上', zone_0_1: '↑ 上辺', zone_0_2: '↗ 右上', zone_1_0: '← 左辺', zone_1_1: '◎ 中央', zone_1_2: '→ 右辺', zone_2_0: '↙ 左下', zone_2_1: '↓ 下辺', zone_2_2: '↘ 右下',
     undo: '待った', redo: '進む', swapSides: '手番入替', passMove: 'パス', evaluate: '評価', newGameShort: '新規対局', modesMenu: 'モード',
     black: '黒', white: '白', blackTurn: '黒の手番', whiteTurn: '白の手番',
     checkUpdate: '更新を確認してインストール',
@@ -1934,7 +2016,15 @@ const overrides = {
   },
   ko: {
     autoLang: '자동 감지', appTitle: '9×9 바둑', help: '도움말', share: '공유',
-    level1: 'Lv.1 입문', level2: 'Lv.2 초급', level3: 'Lv.3 중급', level4: 'Lv.4 고급', level5: 'Lv.5 유단자', level6: 'Lv.6 마스터',
+    level1: 'Lv.1 입문', level2: 'Lv.2 초급', level3: 'Lv.3 중급', level4: 'Lv.4 숙련', level5: 'Lv.5 강수', level6: 'Lv.6 최고',
+    soloAiDesc: '순수 JS 6단계 MCTS + RAVE 엔진(탐색 횟수와 기기 속도에 따라 기력이 달라집니다)',
+    evalExplain: '형세 판단: 순수 JS MCTS + RAVE 탐색(Lv.4~6은 180 / 380 / 1,350회 고정, 평가는 200 / 450 / 950 ms). Lv.1~5 대국 시 해당 AI 대비 예상 승률을 반영하며, 실제 기력은 탐색 깊이·시간·기기 성능에 따라 달라집니다(신경망 엔진 및 ELO/단위 환산 미사용).',
+    moveZero: '0수', moveCount: '{n}수', studyMoveProgress: '{cur} / {total}수', moveChipLabel: '{n}수: {side} {coord}',
+    studyHint: '💡 힌트', studyGuessReady: '수 읽기 모드: 바둑판에서 다음 수를 선택하세요.',
+    studyHintZone: '힌트 1/2: {zone}({range}) 일대를 살펴보세요.',
+    studyHintExact: '힌트 2/2: 정답 위치는 {coord}입니다.', studyHintPass: '힌트: 이곳의 정답은 패스입니다.',
+    studyGuessStats: '정확도 {hits}/{total} ({pct}%) · 힌트 {hints}회',
+    zone_0_0: '↖ 좌상귀', zone_0_1: '↑ 상변', zone_0_2: '↗ 우상귀', zone_1_0: '← 좌변', zone_1_1: '◎ 중앙', zone_1_2: '→ 우변', zone_2_0: '↙ 좌하귀', zone_2_1: '↓ 하변', zone_2_2: '↘ 우하귀',
     undo: '무르기', redo: '앞으로', swapSides: '차례 바꿈', passMove: '패스', evaluate: '형세 판단', newGameShort: '새 대국', modesMenu: '모드',
     black: '흑', white: '백', blackTurn: '흑 차례', whiteTurn: '백 차례',
     checkUpdate: '업데이트 확인 및 설치',
@@ -1947,6 +2037,15 @@ const overrides = {
   },
   es: {
     autoLang: 'Auto', appTitle: 'Go 9×9', help: 'Ayuda', share: 'Compartir',
+    level1: 'Nv.1 Principiante', level2: 'Nv.2 Casual', level3: 'Nv.3 Intermedio', level4: 'Nv.4 Hábil', level5: 'Nv.5 Fuerte', level6: 'Nv.6 Máximo',
+    soloAiDesc: 'Motor puro JS MCTS + RAVE de 6 niveles (la fuerza depende de simulaciones y velocidad del dispositivo)',
+    evalExplain: 'Evaluar: búsqueda MCTS + RAVE en JS puro (Nv.4–6 usan 180 / 380 / 1350 simulaciones; Evaluar usa 200 / 450 / 950 ms). La fuerza real depende del tiempo, profundidad y dispositivo, sin red neuronal ni equivalencia ELO/dan.',
+    moveZero: 'Jugada 0', moveCount: 'Jugada {n}', studyMoveProgress: 'Jugada {cur} / {total}', moveChipLabel: 'Jugada {n}: {side} {coord}',
+    studyHint: '💡 Pista', studyGuessReady: 'Modo adivinar: toca la siguiente jugada en el tablero.',
+    studyHintZone: 'Pista 1/2: busca en {zone} ({range}).',
+    studyHintExact: 'Pista 2/2: la jugada correcta es {coord}.', studyHintPass: 'Pista: pasar es la jugada correcta aquí.',
+    studyGuessStats: 'Aciertos puros: {hits}/{total} ({pct}%) · Pistas: {hints}',
+    zone_0_0: '↖ sup. izq.', zone_0_1: '↑ arriba', zone_0_2: '↗ sup. der.', zone_1_0: '← izquierda', zone_1_1: '◎ centro', zone_1_2: '→ derecha', zone_2_0: '↙ inf. izq.', zone_2_1: '↓ abajo', zone_2_2: '↘ inf. der.',
     undo: 'Deshacer', redo: 'Avanzar', swapSides: 'Cambiar', passMove: 'Pasar', evaluate: 'Evaluar', newGameShort: 'Nueva partida', modesMenu: 'Modos',
     checkUpdate: 'Buscar e instalar actualizaciones',
     updates: 'Las actualizaciones solo se instalan al pulsar "Buscar e instalar actualizaciones".',
@@ -1958,6 +2057,15 @@ const overrides = {
   },
   pt: {
     autoLang: 'Auto', appTitle: 'Go 9×9', help: 'Ajuda', share: 'Compartilhar',
+    level1: 'Nv.1 Iniciante', level2: 'Nv.2 Casual', level3: 'Nv.3 Intermediário', level4: 'Nv.4 Experiente', level5: 'Nv.5 Forte', level6: 'Nv.6 Máximo',
+    soloAiDesc: 'Motor JS puro MCTS + RAVE de 6 níveis (a força depende das simulações e velocidade do dispositivo)',
+    evalExplain: 'Avaliar: busca MCTS + RAVE em JS puro (Nv.4–6 usam 180 / 380 / 1350 simulações; Avaliar usa 200 / 450 / 950 ms). A força real varia com profundidade, tempo e desempenho do aparelho, sem rede neural ou equivalência ELO/dan.',
+    moveZero: 'Jogada 0', moveCount: 'Jogada {n}', studyMoveProgress: 'Jogada {cur} / {total}', moveChipLabel: 'Jogada {n}: {side} {coord}',
+    studyHint: '💡 Dica', studyGuessReady: 'Modo adivinhar: toque o próximo lance no tabuleiro.',
+    studyHintZone: 'Dica 1/2: procure em {zone} ({range}).',
+    studyHintExact: 'Dica 2/2: o lance correto é {coord}.', studyHintPass: 'Dica: passar é o lance correto aqui.',
+    studyGuessStats: 'Acertos puros: {hits}/{total} ({pct}%) · Dicas: {hints}',
+    zone_0_0: '↖ sup. esq.', zone_0_1: '↑ topo', zone_0_2: '↗ sup. dir.', zone_1_0: '← esquerda', zone_1_1: '◎ centro', zone_1_2: '→ direita', zone_2_0: '↙ inf. esq.', zone_2_1: '↓ base', zone_2_2: '↘ inf. dir.',
     undo: 'Desfazer', redo: 'Avançar', swapSides: 'Trocar', passMove: 'Passar', evaluate: 'Avaliar', newGameShort: 'Novo jogo', modesMenu: 'Modos',
     checkUpdate: 'Verificar e instalar atualizações',
     updates: 'As atualizações só são instaladas ao tocar em "Verificar e instalar atualizações".',
@@ -1969,6 +2077,15 @@ const overrides = {
   },
   fr: {
     autoLang: 'Auto', appTitle: 'Go 9×9', help: 'Aide', share: 'Partager',
+    level1: 'Niv.1 Débutant', level2: 'Niv.2 Détente', level3: 'Niv.3 Intermédiaire', level4: 'Niv.4 Confirmé', level5: 'Niv.5 Fort', level6: 'Niv.6 Maximum',
+    soloAiDesc: 'Moteur JS pur MCTS + RAVE à 6 niveaux (force liée aux simulations et à l’appareil)',
+    evalExplain: 'Évaluer : recherche MCTS + RAVE en JS pur (Niv.4–6 : 180 / 380 / 1 350 simulations ; Évaluation : 200 / 450 / 950 ms). La force réelle dépend du temps de calcul et de l’appareil, sans réseau de neurones ni classement ELO/dan.',
+    moveZero: 'Coup 0', moveCount: 'Coup {n}', studyMoveProgress: 'Coup {cur} / {total}', moveChipLabel: 'Coup {n} : {side} {coord}',
+    studyHint: '💡 Indice', studyGuessReady: 'Mode deviner : touchez le prochain coup sur le goban.',
+    studyHintZone: 'Indice 1/2 : cherchez vers {zone} ({range}).',
+    studyHintExact: 'Indice 2/2 : le bon coup est {coord}.', studyHintPass: 'Indice : passer est le bon coup ici.',
+    studyGuessStats: 'Réussite pure : {hits}/{total} ({pct}%) · Indices : {hints}',
+    zone_0_0: '↖ haut-gauche', zone_0_1: '↑ haut', zone_0_2: '↗ haut-droite', zone_1_0: '← gauche', zone_1_1: '◎ centre', zone_1_2: '→ droite', zone_2_0: '↙ bas-gauche', zone_2_1: '↓ bas', zone_2_2: '↘ bas-droite',
     undo: 'Annuler', redo: 'Avancer', swapSides: 'Inverser', passMove: 'Passer', evaluate: 'Évaluer', newGameShort: 'Nouvelle partie', modesMenu: 'Modes',
     checkUpdate: 'Vérifier et installer les mises à jour',
     updates: 'Les mises à jour ne s’installent qu’en cliquant sur « Vérifier et installer les mises à jour ».',
@@ -1980,6 +2097,15 @@ const overrides = {
   },
   de: {
     autoLang: 'Auto', appTitle: '9×9 Go', help: 'Hilfe', share: 'Teilen',
+    level1: 'St.1 Einsteiger', level2: 'St.2 Locker', level3: 'St.3 Mittel', level4: 'St.4 Geübt', level5: 'St.5 Stark', level6: 'St.6 Maximum',
+    soloAiDesc: '6-stufige reine JS-MCTS+RAVE-Engine (Stärke hängt von Simulationen & Gerätetempo ab)',
+    evalExplain: 'Bewerten: reine JS-MCTS+RAVE-Suche (St.4–6 nutzen 180 / 380 / 1.350 Durchläufe; Bewertung 200 / 450 / 950 ms). Die tatsächliche Spielstärke hängt von Suchtiefe, Zeitbudget und Gerät ab (kein neuronales Netz, keine ELO-/Dan-Angabe).',
+    moveZero: 'Zug 0', moveCount: 'Zug {n}', studyMoveProgress: 'Zug {cur} / {total}', moveChipLabel: 'Zug {n}: {side} {coord}',
+    studyHint: '💡 Hinweis', studyGuessReady: 'Ratemodus: Tippen Sie den nächsten Zug auf dem Brett.',
+    studyHintZone: 'Hinweis 1/2: Suchen Sie im Bereich {zone} ({range}).',
+    studyHintExact: 'Hinweis 2/2: Richtiger Zug ist {coord}.', studyHintPass: 'Hinweis: Passen ist hier der richtige Zug.',
+    studyGuessStats: 'Ohne Hilfe: {hits}/{total} ({pct}%) · Hinweise: {hints}',
+    zone_0_0: '↖ oben links', zone_0_1: '↑ oben', zone_0_2: '↗ oben rechts', zone_1_0: '← links', zone_1_1: '◎ Mitte', zone_1_2: '→ rechts', zone_2_0: '↙ unten links', zone_2_1: '↓ unten', zone_2_2: '↘ unten rechts',
     undo: 'Zurück', redo: 'Vorwärts', swapSides: 'Tauschen', passMove: 'Passen', evaluate: 'Bewerten', newGameShort: 'Neues Spiel', modesMenu: 'Modi',
     checkUpdate: 'Nach Updates suchen und installieren',
     updates: 'Updates werden nur über „Nach Updates suchen und installieren“ installiert.',
@@ -1991,6 +2117,15 @@ const overrides = {
   },
   it: {
     autoLang: 'Auto', appTitle: 'Go 9×9', help: 'Aiuto', share: 'Condividi',
+    level1: 'Liv.1 Principiante', level2: 'Liv.2 Casuale', level3: 'Liv.3 Intermedio', level4: 'Liv.4 Esperto', level5: 'Liv.5 Forte', level6: 'Liv.6 Massimo',
+    soloAiDesc: 'Motore JS puro MCTS + RAVE a 6 livelli (la forza dipende dalle simulazioni e dal dispositivo)',
+    evalExplain: 'Valuta: ricerca MCTS + RAVE in JS puro (Liv.4–6 usano 180 / 380 / 1350 simulazioni; Valuta usa 200 / 450 / 950 ms). La forza effettiva dipende da profondità, tempo e dispositivo, senza rete neurale o gradi ELO/dan.',
+    moveZero: 'Mossa 0', moveCount: 'Mossa {n}', studyMoveProgress: 'Mossa {cur} / {total}', moveChipLabel: 'Mossa {n}: {side} {coord}',
+    studyHint: '💡 Suggerimento', studyGuessReady: 'Modalità indovina: tocca la mossa successiva.',
+    studyHintZone: 'Suggerimento 1/2: cerca in {zone} ({range}).',
+    studyHintExact: 'Suggerimento 2/2: la mossa giusta è {coord}.', studyHintPass: 'Suggerimento: passare è la mossa giusta.',
+    studyGuessStats: 'Puri: {hits}/{total} ({pct}%) · Aiuti: {hints}',
+    zone_0_0: '↖ alto-sx', zone_0_1: '↑ alto', zone_0_2: '↗ alto-dx', zone_1_0: '← sinistra', zone_1_1: '◎ centro', zone_1_2: '→ destra', zone_2_0: '↙ basso-sx', zone_2_1: '↓ basso', zone_2_2: '↘ basso-dx',
     undo: 'Annulla', redo: 'Avanti', swapSides: 'Scambia', passMove: 'Passa', evaluate: 'Valuta', newGameShort: 'Nuova partita', modesMenu: 'Modalità',
     checkUpdate: 'Controlla e installa aggiornamenti',
     updates: 'Gli aggiornamenti vengono installati solo premendo "Controlla e installa aggiornamenti".',
@@ -2002,6 +2137,15 @@ const overrides = {
   },
   ru: {
     autoLang: 'Авто', appTitle: 'Го 9×9', help: 'Справка', share: 'Поделиться',
+    level1: 'Ур.1 Новичок', level2: 'Ур.2 Любитель', level3: 'Ур.3 Средний', level4: 'Ур.4 Опытный', level5: 'Ур.5 Сильный', level6: 'Ур.6 Максимум',
+    soloAiDesc: '6-уровневый движок MCTS + RAVE на чистом JS (сила зависит от числа симуляций и скорости устройства)',
+    evalExplain: 'Оценка: поиск MCTS + RAVE на чистом JS (Ур.4–6: 180 / 380 / 1350 симуляций; Оценка: 200 / 450 / 950 мс). Реальная сила зависит от глубины, времени и производительности устройства, без нейросетей и без заявок на ЭЛО или даны.',
+    moveZero: 'Ход 0', moveCount: 'Ход {n}', studyMoveProgress: 'Ход {cur} / {total}', moveChipLabel: 'Ход {n}: {side} {coord}',
+    studyHint: '💡 Подсказка', studyGuessReady: 'Режим угадывания: нажмите следующий ход на доске.',
+    studyHintZone: 'Подсказка 1/2: обратите внимание на зону {zone} ({range}).',
+    studyHintExact: 'Подсказка 2/2: верный ход — {coord}.', studyHintPass: 'Подсказка: здесь верный ход — пас.',
+    studyGuessStats: 'Чистые: {hits}/{total} ({pct}%) · Подсказок: {hints}',
+    zone_0_0: '↖ верх-лево', zone_0_1: '↑ верх', zone_0_2: '↗ верх-право', zone_1_0: '← лево', zone_1_1: '◎ центр', zone_1_2: '→ право', zone_2_0: '↙ низ-лево', zone_2_1: '↓ низ', zone_2_2: '↘ низ-право',
     undo: 'Назад', redo: 'Вперёд', swapSides: 'Сменить', passMove: 'Пас', evaluate: 'Оценка', newGameShort: 'Новая партия', modesMenu: 'Режимы',
     checkUpdate: 'Проверить и установить обновления',
     updates: 'Обновления устанавливаются только по кнопке «Проверить и установить обновления».',
@@ -2013,6 +2157,15 @@ const overrides = {
   },
   tr: {
     autoLang: 'Otomatik', appTitle: '9×9 Go', help: 'Yardım', share: 'Paylaş',
+    level1: 'Sv.1 Başlangıç', level2: 'Sv.2 Rahat', level3: 'Sv.3 Orta', level4: 'Sv.4 Deneyimli', level5: 'Sv.5 Güçlü', level6: 'Sv.6 Maksimum',
+    soloAiDesc: '6 seviyeli saf JS MCTS + RAVE motoru (güç, simülasyon sayısına ve cihaz hızına bağlıdır)',
+    evalExplain: 'Değerlendir: saf JS MCTS + RAVE araması (Sv.4–6: 180 / 380 / 1350 simülasyon; Değerlendirme: 200 / 450 / 950 ms). Gerçek güç arama derinliğine, süreye ve cihaz hızına bağlıdır; sinir ağı veya ELO/dan iddiası yoktur.',
+    moveZero: 'Hamle 0', moveCount: '{n}. Hamle', studyMoveProgress: '{cur} / {total}. Hamle', moveChipLabel: '{n}. Hamle: {side} {coord}',
+    studyHint: '💡 İpucu', studyGuessReady: 'Tahmin modu: tahtada sonraki hamleye dokunun.',
+    studyHintZone: 'İpucu 1/2: {zone} ({range}) bölgesine bakın.',
+    studyHintExact: 'İpucu 2/2: doğru hamle {coord}.', studyHintPass: 'İpucu: burada doğru hamle pas geçmektir.',
+    studyGuessStats: 'Saf isabet: {hits}/{total} (%{pct}) · İpucu: {hints}',
+    zone_0_0: '↖ sol üst', zone_0_1: '↑ üst', zone_0_2: '↗ sağ üst', zone_1_0: '← sol', zone_1_1: '◎ merkez', zone_1_2: '→ sağ', zone_2_0: '↙ sol alt', zone_2_1: '↓ alt', zone_2_2: '↘ sağ alt',
     undo: 'Geri al', redo: 'İleri', swapSides: 'Değiştir', passMove: 'Pas', evaluate: 'Değerlendir', newGameShort: 'Yeni oyun', modesMenu: 'Modlar',
     checkUpdate: 'Güncellemeleri kontrol et ve yükle',
     updates: 'Güncellemeler yalnızca "Güncellemeleri kontrol et ve yükle" düğmesine basıldığında yüklenir.',
@@ -2024,6 +2177,15 @@ const overrides = {
   },
   ar: {
     autoLang: 'تلقائي', appTitle: 'غو 9×9', help: 'مساعدة', share: 'مشاركة',
+    level1: 'م.1 مبتدئ', level2: 'م.2 هادئ', level3: 'م.3 متوسط', level4: 'م.4 متمرس', level5: 'م.5 قوي', level6: 'م.6 أقصى',
+    soloAiDesc: 'محرك JS خالص MCTS + RAVE بـ6 مستويات (تعتمد القوة على عدد المحاكاة وسرعة الجهاز)',
+    evalExplain: 'التقييم: بحث MCTS + RAVE بـ JS خالص (المستويات 4–6 تستخدم 180 / 380 / 1350 محاكاة؛ والتقييم 200 / 450 / 950 مللي ثانية). تعتمد القوة الفعلية على عمق البحث والوقت وسرعة الجهاز دون شبكة عصبية أو ادعاء تصنيف ELO/دان.',
+    moveZero: 'النقلة 0', moveCount: 'النقلة {n}', studyMoveProgress: 'النقلة {cur} / {total}', moveChipLabel: 'النقلة {n}: {side} {coord}',
+    studyHint: '💡 تلميح', studyGuessReady: 'وضع التخمين: انقر على النقلة التالية على الرقعة.',
+    studyHintZone: 'تلميح 1/2: انظر في {zone} ({range}).',
+    studyHintExact: 'تلميح 2/2: النقلة الصحيحة هي {coord}.', studyHintPass: 'تلميح: التمرير هو النقلة الصحيحة هنا.',
+    studyGuessStats: 'دقة صافية: {hits}/{total} ({pct}%) · التلميحات: {hints}',
+    zone_0_0: '↖ أعلى اليسار', zone_0_1: '↑ الأعلى', zone_0_2: '↗ أعلى اليمين', zone_1_0: '← اليسار', zone_1_1: '◎ الوسط', zone_1_2: '→ اليمين', zone_2_0: '↙ أسفل اليسار', zone_2_1: '↓ الأسفل', zone_2_2: '↘ أسفل اليمين',
     undo: 'تراجع', redo: 'تقدم', swapSides: 'تبديل', passMove: 'تمرير', evaluate: 'تقييم', newGameShort: 'لعبة جديدة', modesMenu: 'الأوضاع',
     checkUpdate: 'التحقق من التحديثات والتثبيت',
     updates: 'يتم تثبيت التحديثات فقط عند الضغط على "التحقق من التحديثات والتثبيت".',
@@ -2035,6 +2197,15 @@ const overrides = {
   },
   hi: {
     autoLang: 'स्वतः', appTitle: '9×9 गो', help: 'सहायता', share: 'साझा करें',
+    level1: 'स्तर 1 शुरुआती', level2: 'स्तर 2 सामान्य', level3: 'स्तर 3 मध्यम', level4: 'स्तर 4 कुशल', level5: 'स्तर 5 मज़बूत', level6: 'स्तर 6 अधिकतम',
+    soloAiDesc: '6-स्तरीय शुद्ध-JS MCTS + RAVE इंजन (ताकत सिमुलेशन और डिवाइस गति पर निर्भर करती है)',
+    evalExplain: 'मूल्यांकन: शुद्ध-JS MCTS + RAVE खोज (स्तर 4–6 में 180 / 380 / 1,350 प्लेआउट; मूल्यांकन 200 / 450 / 950 ms)। वास्तविक ताकत खोज गहराई, समय और डिवाइस गति पर निर्भर करती है (कोई न्यूरल नेटवर्क या ELO/डैन दावा नहीं)।',
+    moveZero: 'चाल 0', moveCount: 'चाल {n}', studyMoveProgress: 'चाल {cur} / {total}', moveChipLabel: 'चाल {n}: {side} {coord}',
+    studyHint: '💡 संकेत', studyGuessReady: 'अनुमान मोड: बोर्ड पर अगली चाल चुनें।',
+    studyHintZone: 'संकेत 1/2: {zone} ({range}) क्षेत्र में देखें।',
+    studyHintExact: 'संकेत 2/2: सही चाल {coord} पर है।', studyHintPass: 'संकेत: यहाँ पास करना सही चाल है।',
+    studyGuessStats: 'शुद्ध: {hits}/{total} ({pct}%) · संकेत: {hints}',
+    zone_0_0: '↖ ऊपर-बाएँ', zone_0_1: '↑ ऊपर', zone_0_2: '↗ ऊपर-दाएँ', zone_1_0: '← बाएँ', zone_1_1: '◎ मध्य', zone_1_2: '→ दाएँ', zone_2_0: '↙ नीचे-बाएँ', zone_2_1: '↓ नीचे', zone_2_2: '↘ नीचे-दाएँ',
     undo: 'वापस', redo: 'आगे', swapSides: 'बदलें', passMove: 'पास', evaluate: 'मूल्यांकन', newGameShort: 'नया खेल', modesMenu: 'मोड',
     checkUpdate: 'अपडेट जांचें और इंस्टॉल करें',
     updates: 'अपडेट केवल ऊपर "अपडेट जांचें और इंस्टॉल करें" दबाने पर ही इंस्टॉल होते हैं।',
@@ -2046,6 +2217,15 @@ const overrides = {
   },
   bn: {
     autoLang: 'স্বয়ংক্রিয়', appTitle: '৯×৯ গো', help: 'সাহায্য', share: 'শেয়ার',
+    level1: 'স্তর ১ নতুন', level2: 'স্তর ২ সাধারণ', level3: 'স্তর ৩ মধ্যম', level4: 'স্তর ৪ দক্ষ', level5: 'স্তর ৫ শক্তিশালী', level6: 'স্তর ৬ সর্বোচ্চ',
+    soloAiDesc: '৬-স্তরের খাঁটি JS MCTS + RAVE ইঞ্জিন (শক্তি প্লেআউট ও ডিভাইসের গতির উপর নির্ভরশীল)',
+    evalExplain: 'মূল্যায়ন: খাঁটি JS MCTS + RAVE অনুসন্ধান (স্তর ৪–৬ এ ১৮০ / ৩৮০ / ১,৩৫০ প্লেআউট; মূল্যায়ন ২০০ / ৪৫০ / ৯৫০ ms)। প্রকৃত শক্তি অনুসন্ধান গভীরতা, সময় ও ডিভাইসের গতির উপর নির্ভর করে (কোনো নিউরাল নেটওয়ার্ক বা ELO/ড্যান দাবি নেই)।',
+    moveZero: 'চাল ০', moveCount: 'চাল {n}', studyMoveProgress: 'চাল {cur} / {total}', moveChipLabel: 'চাল {n}: {side} {coord}',
+    studyHint: '💡 ইঙ্গিত', studyGuessReady: 'অনুমান মোড: বোর্ডে পরবর্তী চাল দিন।',
+    studyHintZone: 'ইঙ্গিত ১/২: {zone} ({range}) অঞ্চলে দেখুন।',
+    studyHintExact: 'ইঙ্গিত ২/২: সঠিক চাল হলো {coord}।', studyHintPass: 'ইঙ্গিত: এখানে পাস করাই সঠিক চাল।',
+    studyGuessStats: 'খাঁটি সঠিক: {hits}/{total} ({pct}%) · ইঙ্গিত: {hints}',
+    zone_0_0: '↖ উপর-বাম', zone_0_1: '↑ উপর', zone_0_2: '↗ উপর-ডান', zone_1_0: '← বাম', zone_1_1: '◎ কেন্দ্র', zone_1_2: '→ ডান', zone_2_0: '↙ নিচ-বাম', zone_2_1: '↓ নিচ', zone_2_2: '↘ নিচ-ডান',
     undo: 'পূর্বাবস্থা', redo: 'এগিয়ে', swapSides: 'বদল', passMove: 'পাস', evaluate: 'মূল্যায়ন', newGameShort: 'নতুন খেলা', modesMenu: 'মোড',
     checkUpdate: 'আপডেট পরীক্ষা ও ইনস্টল করুন',
     updates: 'আপডেট শুধুমাত্র "আপডেট পরীক্ষা ও ইনস্টল করুন" বোতামে ক্লিক করলেই ইনস্টল হয়।',
@@ -2057,6 +2237,15 @@ const overrides = {
   },
   id: {
     autoLang: 'Otomatis', appTitle: 'Go 9×9', help: 'Bantuan', share: 'Bagikan',
+    level1: 'Lv.1 Pemula', level2: 'Lv.2 Santai', level3: 'Lv.3 Menengah', level4: 'Lv.4 Mahir', level5: 'Lv.5 Kuat', level6: 'Lv.6 Maksimum',
+    soloAiDesc: 'Mesin MCTS + RAVE JS murni 6 tingkat (kekuatan bergantung pada jumlah simulasi & kecepatan perangkat)',
+    evalExplain: 'Evaluasi: pencarian MCTS + RAVE JS murni (Lv.4–6 memakai 180 / 380 / 1.350 playout; Evaluasi 200 / 450 / 950 ms). Kekuatan nyata bergantung pada kedalaman pencarian, waktu, dan perangkat (tanpa jaringan saraf atau klaim ELO/dan).',
+    moveZero: 'Langkah 0', moveCount: 'Langkah {n}', studyMoveProgress: 'Langkah {cur} / {total}', moveChipLabel: 'Langkah {n}: {side} {coord}',
+    studyHint: '💡 Petunjuk', studyGuessReady: 'Mode tebak: ketuk langkah berikutnya di papan.',
+    studyHintZone: 'Petunjuk 1/2: perhatikan area {zone} ({range}).',
+    studyHintExact: 'Petunjuk 2/2: langkah benar adalah {coord}.', studyHintPass: 'Petunjuk: lewat (pass) adalah langkah benar di sini.',
+    studyGuessStats: 'Murni: {hits}/{total} ({pct}%) · Petunjuk: {hints}',
+    zone_0_0: '↖ kiri atas', zone_0_1: '↑ atas', zone_0_2: '↗ kanan atas', zone_1_0: '← kiri', zone_1_1: '◎ tengah', zone_1_2: '→ kanan', zone_2_0: '↙ kiri bawah', zone_2_1: '↓ bawah', zone_2_2: '↘ kanan bawah',
     undo: 'Urungkan', redo: 'Maju', swapSides: 'Tukar', passMove: 'Lewat', evaluate: 'Evaluasi', newGameShort: 'Permainan baru', modesMenu: 'Mode',
     checkUpdate: 'Periksa dan pasang pembaruan',
     updates: 'Pembaruan hanya dipasang saat Anda menekan "Periksa dan pasang pembaruan".',
@@ -2068,6 +2257,15 @@ const overrides = {
   },
   vi: {
     autoLang: 'Tự động', appTitle: 'Cờ Vây 9×9', help: 'Trợ giúp', share: 'Chia sẻ',
+    level1: 'Cấp 1 Mới chơi', level2: 'Cấp 2 Thư giãn', level3: 'Cấp 3 Trung bình', level4: 'Cấp 4 Thành thạo', level5: 'Cấp 5 Mạnh', level6: 'Cấp 6 Tối đa',
+    soloAiDesc: 'Engine JS thuần MCTS + RAVE 6 cấp (sức mạnh phụ thuộc số lượt mô phỏng và tốc độ thiết bị)',
+    evalExplain: 'Đánh giá: tìm kiếm MCTS + RAVE bằng JS thuần (Cấp 4–6 dùng 180 / 380 / 1.350 lượt; Đánh giá 200 / 450 / 950 ms). Sức mạnh thực tế phụ thuộc độ sâu tìm kiếm, thời gian và thiết bị (không dùng mạng nơ-ron hay quy đổi ELO/đẳng).',
+    moveZero: 'Nước 0', moveCount: 'Nước {n}', studyMoveProgress: 'Nước {cur} / {total}', moveChipLabel: 'Nước {n}: {side} {coord}',
+    studyHint: '💡 Gợi ý', studyGuessReady: 'Chế độ đoán nước: chạm nước đi tiếp theo trên bàn cờ.',
+    studyHintZone: 'Gợi ý 1/2: chú ý vùng {zone} ({range}).',
+    studyHintExact: 'Gợi ý 2/2: nước đúng là {coord}.', studyHintPass: 'Gợi ý: bỏ lượt là nước đúng tại đây.',
+    studyGuessStats: 'Chuẩn: {hits}/{total} ({pct}%) · Gợi ý: {hints}',
+    zone_0_0: '↖ trên-trái', zone_0_1: '↑ trên', zone_0_2: '↗ trên-phải', zone_1_0: '← trái', zone_1_1: '◎ trung tâm', zone_1_2: '→ phải', zone_2_0: '↙ dưới-trái', zone_2_1: '↓ dưới', zone_2_2: '↘ dưới-phải',
     undo: 'Đi lại', redo: 'Đi tiếp', swapSides: 'Đổi bên', passMove: 'Bỏ lượt', evaluate: 'Đánh giá', newGameShort: 'Ván mới', modesMenu: 'Chế độ',
     checkUpdate: 'Kiểm tra và cài đặt cập nhật',
     updates: 'Bản cập nhật chỉ được cài đặt khi bạn nhấn "Kiểm tra và cài đặt cập nhật".',
@@ -2079,6 +2277,15 @@ const overrides = {
   },
   th: {
     autoLang: 'อัตโนมัติ', appTitle: 'โกะ 9×9', help: 'ช่วยเหลือ', share: 'แชร์',
+    level1: 'ระดับ 1 เริ่มต้น', level2: 'ระดับ 2 สบายๆ', level3: 'ระดับ 3 ปานกลาง', level4: 'ระดับ 4 ชำนาญ', level5: 'ระดับ 5 แข็งแกร่ง', level6: 'ระดับ 6 สูงสุด',
+    soloAiDesc: 'เอนจิน JS ล้วน MCTS + RAVE 6 ระดับ (ความแข็งแกร่งขึ้นกับจำนวนจำลองและความเร็วเครื่อง)',
+    evalExplain: 'ประเมิน: ค้นหา MCTS + RAVE ด้วย JS ล้วน (ระดับ 4–6 ใช้ 180 / 380 / 1,350 รอบ; ประเมินใช้ 200 / 450 / 950 ms) ความแข็งแกร่งจริงขึ้นกับความลึก เวลา และอุปกรณ์ ไม่ใช้โครงข่ายประสาทหรืออ้างอิง ELO/ดั้ง',
+    moveZero: 'ตาที่ 0', moveCount: 'ตาที่ {n}', studyMoveProgress: 'ตาที่ {cur} / {total}', moveChipLabel: 'ตาที่ {n}: {side} {coord}',
+    studyHint: '💡 คำใบ้', studyGuessReady: 'โหมดทายหมาก: แตะหมากตาถัดไปบนกระดาน',
+    studyHintZone: 'คำใบ้ 1/2: ลองดูบริเวณ {zone} ({range})',
+    studyHintExact: 'คำใบ้ 2/2: ตำแหน่งที่ถูกต้องคือ {coord}', studyHintPass: 'คำใบ้: ตานี้ควรผ่าน (Pass)',
+    studyGuessStats: 'ทายถูกตรง: {hits}/{total} ({pct}%) · ใช้คำใบ้: {hints}',
+    zone_0_0: '↖ บนซ้าย', zone_0_1: '↑ ด้านบน', zone_0_2: '↗ บนขวา', zone_1_0: '← ด้านซ้าย', zone_1_1: '◎ กลางกระดาน', zone_1_2: '→ ด้านขวา', zone_2_0: '↙ ล่างซ้าย', zone_2_1: '↓ ด้านล่าง', zone_2_2: '↘ ล่างขวา',
     undo: 'ย้อนกลับ', redo: 'ถัดไป', swapSides: 'สลับฝั่ง', passMove: 'ผ่าน', evaluate: 'ประเมิน', newGameShort: 'เริ่มใหม่', modesMenu: 'โหมด',
     checkUpdate: 'ตรวจสอบและติดตั้งอัปเดต',
     updates: 'การอัปเดตจะติดตั้งเมื่อคุณกด "ตรวจสอบและติดตั้งอัปเดต" เท่านั้น',
@@ -4197,54 +4404,57 @@ const GoClassics = (() => {
     {
       id: 'tengen-battle',
       category: 'classic',
+      excerpt: true,
       komi: 7.5,
       title: {
-        en: 'Tengen Opening Classic',
-        'zh-TW': '天元開局攻防名局',
-        'zh-CN': '天元开局攻防名局',
-        ja: '天元布石の攻防'
+        en: 'Tengen Opening Classic (Excerpt)',
+        'zh-TW': '天元開局攻防名局（精彩片段）',
+        'zh-CN': '天元开局攻防名局（精彩片段）',
+        ja: '天元布石の攻防（抜粋）'
       },
       note: {
-        en: 'Black opens at E5 (Tengen) to control the center; White counter-attacks along the 3rd and 4th lines.',
-        'zh-TW': '黑棋先占天元 E5 控制全局要衝，白棋以三線四線緊逼展開中腹攻防。',
-        'zh-CN': '黑棋先占天元 E5 控制全局要冲，白棋以三线四线紧逼展开中腹攻防。',
-        ja: '黒は天元E5に打ち、白は三線・四線から中央を争います。'
+        en: 'Midgame excerpt (36 moves): Black opens at E5 (Tengen) to control the center; White counter-attacks along the 3rd and 4th lines.',
+        'zh-TW': '中盤精彩片段（共 36 手）：黑棋先占天元 E5 控制全局要衝，白棋以三線四線緊逼展開中腹攻防。',
+        'zh-CN': '中盘精彩片段（共 36 手）：黑棋先占天元 E5 控制全局要冲，白棋以三线四线紧逼展开中腹攻防。',
+        ja: '中盤の攻防抜粋（36手）：黒は天元E5に打ち、白は三線・四線から中央を争います。'
       },
       moves: ['E5', 'C5', 'E7', 'G5', 'E3', 'C7', 'D6', 'C6', 'D7', 'D8', 'E8', 'B8', 'F6', 'G6', 'F5', 'G4', 'F4', 'G3', 'F3', 'C4', 'D4', 'D3', 'C3', 'B4', 'C2', 'B3', 'F2', 'G2', 'D5', 'C8', 'E9', 'D9', 'F7', 'G7', 'F8', 'G8']
     },
     {
       id: 'crosscut-9x9',
       category: 'classic',
+      excerpt: true,
       komi: 7.5,
       title: {
-        en: 'Center Crosscut Fight',
-        'zh-TW': '中腹扭十字激戰',
-        'zh-CN': '中腹扭十字激战',
-        ja: '中央ノビ切り戦い'
+        en: 'Center Crosscut Fight (Excerpt)',
+        'zh-TW': '中腹扭十字激戰（精彩片段）',
+        'zh-CN': '中腹扭十字激战（精彩片段）',
+        ja: '中央ノビ切り戦い（抜粋）'
       },
       note: {
-        en: 'A sharp 9x9 contact fight starting from E5-E6-D6-D5 crosscut, illustrating the proverb "extend from a crosscut".',
-        'zh-TW': '9路棋盤最經典的扭十字接觸戰，體現「扭十字長一方」的實戰要領。',
-        'zh-CN': '9路棋盘最经典的扭十字接触战，体现“扭十字长一方”的实战要领。',
-        ja: '「切り違い一方ノビよ」の格言を学ぶ9路接触戦。'
+        en: 'Midgame excerpt (28 moves): a sharp 9x9 contact fight starting from E5-E6-D6-D5 crosscut, illustrating "extend from a crosscut".',
+        'zh-TW': '中盤精彩片段（共 28 手）：9路棋盤最經典的扭十字接觸戰，體現「扭十字長一方」的實戰要領。',
+        'zh-CN': '中盘精彩片段（共 28 手）：9路棋盘最经典的扭十字接触战，体现“扭十字长一方”的实战要领。',
+        ja: '中盤の接触戦抜粋（28手）：「切り違い一方ノビよ」の格言を学ぶ9路接触戦。'
       },
       moves: ['E5', 'E6', 'D6', 'D5', 'E4', 'D4', 'E3', 'C5', 'F6', 'F7', 'G6', 'C3', 'D3', 'C4', 'G7', 'F5', 'G5', 'E7', 'F8', 'E8', 'G8', 'D7', 'C7', 'D8', 'C8', 'D2', 'E2', 'C2']
     },
     {
       id: 'komoku-territory',
       category: 'classic',
+      excerpt: true,
       komi: 7.5,
       title: {
-        en: 'Dual 3-4 Territory Balance',
-        'zh-TW': '雙小目實地平衡局',
-        'zh-CN': '双小目实地平衡局',
-        ja: '二連小目の実利バランス'
+        en: 'Dual 3-4 Territory Balance (Excerpt)',
+        'zh-TW': '雙小目實地平衡局（精彩片段）',
+        'zh-CN': '双小目实地平衡局（精彩片段）',
+        ja: '二連小目の実利バランス（抜粋）'
       },
       note: {
-        en: 'Both sides prioritize corner territory before clashing across the center.',
-        'zh-TW': '雙方先取角地再於中盤分斷定型，適合學習 9 路收官與貼目意識。',
-        'zh-CN': '双方先取角地再于中盘分断定型，适合学习9路收官与贴目意识。',
-        ja: '隅の実利を重視し、中盤のヨセとコミの感覚を養う一局。'
+        en: 'Midgame excerpt (30 moves): both sides prioritize corner territory before clashing across the center.',
+        'zh-TW': '中盤精彩片段（共 30 手）：雙方先取角地再於中盤分斷定型，適合學習 9 路攻防與貼目意識。',
+        'zh-CN': '中盘精彩片段（共 30 手）：双方先取角地再于中盘分断定型，适合学习9路攻防与贴目意识。',
+        ja: '中盤の戦型抜粋（30手）：隅の実利を重視し、中盤の攻防とコミの感覚を養う局面。'
       },
       moves: ['F4', 'D6', 'D4', 'F6', 'E5', 'G4', 'G5', 'F5', 'G3', 'F7', 'E7', 'E6', 'D7', 'C6', 'C7', 'B6', 'C5', 'C4', 'D5', 'B5', 'D3', 'C3', 'C2', 'B3', 'E3', 'H4', 'H5', 'H3', 'G6', 'F8']
     },
@@ -6102,6 +6312,7 @@ if (typeof module !== 'undefined' && module.exports) {
     studyNextBtn: $('studyNextBtn'),
     studyEvalBtn: $('studyEvalBtn'),
     studyGuessBtn: $('studyGuessBtn'),
+    studyHintBtn: $('studyHintBtn'),
     studyTakeoverBtn: $('studyTakeoverBtn'),
     studyShareBtn: $('studyShareBtn'),
     studyListBtn: $('studyListBtn'),
@@ -6179,7 +6390,7 @@ if (typeof module !== 'undefined' && module.exports) {
   // App State
   let langPref = 'auto';
   let lang = 'en';
-  let aiLevel = 3;
+  let aiLevel = 2;
   let defaultKomi = E.DEFAULT_KOMI;
   let evalStrength = 'deep';
   let humanColor = E.BLACK;
@@ -6187,6 +6398,7 @@ if (typeof module !== 'undefined' && module.exports) {
   let state = E.createState({ komi: defaultKomi });
   let hoverIdx = -1;
   let evalOn = false;
+  let evalPausedByGuess = false;
   let evalResults = [];
   let evalComputing = false;
   let evalCancelFn = null;
@@ -6212,6 +6424,13 @@ if (typeof module !== 'undefined' && module.exports) {
   let studyWrongIdx = -1;
   let studyWrongTimer = null;
   let studyGuessMode = false;
+  let studyHintStage = 0;
+  let studyGuessPureHits = 0;
+  let studyGuessTotal = 0;
+  let studyGuessHints = 0;
+  let studyStepAttempted = false;
+  let studyStepWrong = false;
+  let studyStepHinted = false;
   let studyReturnSnapshot = null;
   let studyCategory = 'all';
 
@@ -6245,7 +6464,7 @@ if (typeof module !== 'undefined' && module.exports) {
     const defaults = {
       schemaVersion: PREFS_SCHEMA,
       lang: 'auto',
-      level: 3,
+      level: 2,
       komi: E.DEFAULT_KOMI,
       evalStrength: 'deep'
     };
@@ -6270,7 +6489,7 @@ if (typeof module !== 'undefined' && module.exports) {
       }
     }
     const legacyLang = safeGet(LANG_KEY, 'auto');
-    const legacyLv = Number(safeGet(LEVEL_KEY, '3'));
+    const legacyLv = Number(safeGet(LEVEL_KEY, '2'));
     const legacyKomiRaw = safeGet(KOMI_KEY, '');
     const legacyKomi = legacyKomiRaw === '' ? E.DEFAULT_KOMI : Number(legacyKomiRaw);
     const legacyEval = safeGet(EVAL_STRENGTH_KEY, 'deep');
@@ -6465,6 +6684,7 @@ if (typeof module !== 'undefined' && module.exports) {
   // Evaluation eligibility
   function canUseEval() {
     if (mode === 'spectate' || mode === 'setup') return false;
+    if (mode === 'study' && studyGuessMode) return false;
     if (mode === 'local' || mode === 'online') {
       if (assistRule === 'off') return false;
       if (assistRule === 'both') return true;
@@ -6708,7 +6928,7 @@ if (typeof module !== 'undefined' && module.exports) {
     }
 
     // Evaluate overlay badges
-    if (evalOn && evalResults.length > 0 && state.status === 'playing') {
+    if (evalOn && canUseEval() && evalResults.length > 0 && state.status === 'playing') {
       for (let i = 0; i < evalResults.length; i++) {
         const ev = evalResults[i];
         if (ev.pass || ev.idx < 0) continue;
@@ -6728,6 +6948,43 @@ if (typeof module !== 'undefined' && module.exports) {
           'pointer-events': 'none'
         }, svg);
         txt.textContent = pct;
+      }
+    }
+
+    // Study Guess Mode two-stage hint overlay
+    if (mode === 'study' && studyGuessMode && studyHintStage > 0 && studyIndex < studyMoves.length) {
+      const expectedIdx = studyMoves[studyIndex];
+      if (expectedIdx >= 0) {
+        const tr = Math.floor(expectedIdx / E.SIZE);
+        const tc = expectedIdx % E.SIZE;
+        if (studyHintStage === 1) {
+          const zr = Math.floor(tr / 3);
+          const zc = Math.floor(tc / 3);
+          const rx = PAD + zc * 3 * STEP - STEP * 0.45;
+          const ry = PAD + zr * 3 * STEP - STEP * 0.45;
+          const rw = 2 * STEP + STEP * 0.9;
+          svgEl('rect', {
+            x: rx, y: ry, width: rw, height: rw, rx: 10,
+            fill: 'rgba(56, 87, 74, 0.14)',
+            stroke: '#38574a', 'stroke-width': 2.4,
+            'stroke-dasharray': '6 4',
+            'pointer-events': 'none'
+          }, svg);
+        } else if (studyHintStage >= 2) {
+          const hx = PAD + tc * STEP;
+          const hy = PAD + tr * STEP;
+          svgEl('circle', {
+            cx: hx, cy: hy, r: 18.5,
+            fill: 'rgba(212, 160, 23, 0.22)',
+            stroke: '#b07a10', 'stroke-width': 3,
+            'pointer-events': 'none'
+          }, svg);
+          svgEl('circle', {
+            cx: hx, cy: hy, r: 4.5,
+            fill: '#b07a10',
+            'pointer-events': 'none'
+          }, svg);
+        }
       }
     }
 
@@ -6775,21 +7032,35 @@ if (typeof module !== 'undefined' && module.exports) {
       const expected = studyMoves[studyIndex];
       if (idx === expected) {
         clearStudyWrong();
+        if (!studyStepAttempted) {
+          studyGuessTotal++;
+          studyStepAttempted = true;
+        }
+        if (!studyStepWrong && !studyStepHinted) {
+          studyGuessPureHits++;
+        }
+        resetStudyStepState();
         stepStudy(studyIndex + 1);
         if (studyIndex >= studyMoves.length) {
-          el.studyStatus.textContent = t('studyGuessDone');
+          el.studyStatus.textContent = formatGuessStatus(t('studyGuessDone'));
         } else {
-          el.studyStatus.textContent = t('studyGuessRight');
+          el.studyStatus.textContent = formatGuessStatus(t('studyGuessRight'));
           // Auto-play opponent's response after 280ms so player only guesses their own moves
           studyReplyTimer = setTimeout(() => {
             studyReplyTimer = null;
             if (mode !== 'study' || !studyGuessMode || studyIndex >= studyMoves.length) return;
             stepStudy(studyIndex + 1);
-            el.studyStatus.textContent = studyIndex >= studyMoves.length ? t('studyGuessDone') : t('studyGuessReply');
+            el.studyStatus.textContent = formatGuessStatus(studyIndex >= studyMoves.length ? t('studyGuessDone') : t('studyGuessReply'));
           }, 280);
+          el.studyHintBtn.disabled = true;
         }
       } else {
-        el.studyStatus.textContent = t('studyGuessWrong');
+        if (!studyStepAttempted) {
+          studyGuessTotal++;
+          studyStepAttempted = true;
+        }
+        studyStepWrong = true;
+        el.studyStatus.textContent = formatGuessStatus(t('studyGuessWrong'));
         studyWrongIdx = idx;
         if (studyWrongTimer) clearTimeout(studyWrongTimer);
         renderBoard();
@@ -6924,21 +7195,23 @@ if (typeof module !== 'undefined' && module.exports) {
     }
 
     // Eval summary in statusMeta
-    if (evalOn && evalComputing && state.status === 'playing') {
+    if (evalOn && canUseEval() && evalComputing && state.status === 'playing') {
       el.statusMeta.textContent = t('evalComputing');
-    } else if (evalOn && evalResults.length > 0 && state.status === 'playing') {
+    } else if (evalOn && canUseEval() && evalResults.length > 0 && state.status === 'playing') {
       const best = evalResults[0];
       const pct = Math.round(best.winRate * 100);
       const lead = best.scoreDiff >= 0 ? `+${best.scoreDiff}` : String(best.scoreDiff);
       el.statusMeta.textContent = `${E.formatCoord(best.idx)} · ${pct}% (${lead})`;
     } else if (mode === 'online' && pvpSpectatorCount > 0) {
       el.statusMeta.textContent = t('pvpSpectators', { n: pvpSpectatorCount });
+    } else if (mode === 'study' && studyItem) {
+      el.statusMeta.textContent = t('studyMoveProgress', { cur: studyIndex, total: studyMoves.length });
     } else {
-      el.statusMeta.textContent = `#${state.history.length}`;
+      el.statusMeta.textContent = state.history.length === 0 ? t('moveZero') : t('moveCount', { n: state.history.length });
     }
 
     // Scoring banner
-    el.scoringBanner.hidden = state.status !== 'scoring';
+    el.scoringBanner.hidden = mode === 'study' || state.status !== 'scoring';
     if (state.status === 'scoring' && state.scoreDetail) {
       const sd = state.scoreDetail;
       const leader = sd.diff > 0 ? `B+${sd.diff}` : sd.diff < 0 ? `W+${-sd.diff}` : '0';
@@ -6968,9 +7241,12 @@ if (typeof module !== 'undefined' && module.exports) {
     el.passBtn.disabled = mode === 'spectate' || aiThinking || state.status !== 'playing' || (mode === 'ai' && state.turn !== humanColor) || (mode === 'online' && state.turn !== pvpMyColor);
     el.evalBtn.disabled = !canUseEval() || state.status !== 'playing';
     el.evalBtn.setAttribute('aria-pressed', String(evalOn && canUseEval()));
-    el.evalBtn.classList.toggle('is-computing', evalOn && evalComputing);
-    el.studyEvalBtn.setAttribute('aria-pressed', String(evalOn));
-    el.studyEvalBtn.classList.toggle('is-computing', evalOn && evalComputing);
+    el.evalBtn.classList.toggle('is-computing', evalOn && canUseEval() && evalComputing);
+    el.studyEvalBtn.disabled = mode === 'study' && studyGuessMode;
+    el.studyEvalBtn.setAttribute('aria-pressed', String(evalOn && canUseEval()));
+    el.studyEvalBtn.classList.toggle('is-computing', evalOn && canUseEval() && evalComputing);
+    el.studyHintBtn.hidden = !(mode === 'study' && studyGuessMode);
+    el.studyHintBtn.disabled = !studyGuessMode || !studyItem || studyIndex >= studyMoves.length || Boolean(studyReplyTimer);
   }
 
   function renderMoveLog() {
@@ -6980,6 +7256,8 @@ if (typeof module !== 'undefined' && module.exports) {
     startChip.className = 'move-chip' + (state.history.length === 0 ? ' active' : '');
     if (state.history.length === 0) startChip.setAttribute('aria-current', 'step');
     startChip.textContent = '0';
+    startChip.setAttribute('aria-label', t('moveZero'));
+    startChip.title = t('moveZero');
     startChip.onclick = () => {
       if (mode === 'online' || mode === 'spectate') return;
       cancelAI();
@@ -6996,7 +7274,11 @@ if (typeof module !== 'undefined' && module.exports) {
       chip.className = 'move-chip' + (i === curLen - 1 ? ' active' : '');
       if (i === curLen - 1) chip.setAttribute('aria-current', 'step');
       const capStr = m.captured && m.captured.length ? `×${m.captured.length}` : '';
-      chip.textContent = `${i + 1}.${m.color === E.BLACK ? '●' : '○'}${E.formatCoord(m.idx)}${capStr}`;
+      const coord = E.formatCoord(m.idx);
+      chip.textContent = `${i + 1}.${m.color === E.BLACK ? '●' : '○'}${coord}${capStr}`;
+      const label = t('moveChipLabel', { n: i + 1, side: m.color === E.BLACK ? t('black') : t('white'), coord });
+      chip.setAttribute('aria-label', label);
+      chip.title = label;
       chip.onclick = () => {
         if (mode === 'online' || mode === 'spectate') return;
         cancelAI();
@@ -7013,7 +7295,11 @@ if (typeof module !== 'undefined' && module.exports) {
       const chip = document.createElement('button');
       chip.type = 'button';
       chip.className = 'move-chip future';
-      chip.textContent = `${ply}.${m.color === E.BLACK ? '●' : '○'}${E.formatCoord(m.idx)}`;
+      const coord = E.formatCoord(m.idx);
+      chip.textContent = `${ply}.${m.color === E.BLACK ? '●' : '○'}${coord}`;
+      const label = t('moveChipLabel', { n: ply, side: m.color === E.BLACK ? t('black') : t('white'), coord });
+      chip.setAttribute('aria-label', label);
+      chip.title = label;
       chip.onclick = () => {
         if (mode === 'online' || mode === 'spectate') return;
         cancelAI();
@@ -7029,6 +7315,7 @@ if (typeof module !== 'undefined' && module.exports) {
   function enterSetupMode() {
     cancelAI();
     stopStudyAutoPlay();
+    exitStudyGuessMode(true);
     setupBackupState = E.cloneState(state);
     mode = 'setup';
     state = E.createState({ board: state.board, turn: state.turn, komi: state.komi });
@@ -7056,6 +7343,55 @@ if (typeof module !== 'undefined' && module.exports) {
   function clearStudyWrong() {
     studyWrongIdx = -1;
     if (studyWrongTimer) { clearTimeout(studyWrongTimer); studyWrongTimer = null; }
+  }
+
+  function resetStudyStepState() {
+    studyHintStage = 0;
+    studyStepAttempted = false;
+    studyStepWrong = false;
+    studyStepHinted = false;
+  }
+
+  function resetStudyGuessSession() {
+    resetStudyStepState();
+    studyGuessPureHits = 0;
+    studyGuessTotal = 0;
+    studyGuessHints = 0;
+  }
+
+  function exitStudyGuessMode(restoreEval = true) {
+    if (studyReplyTimer) { clearTimeout(studyReplyTimer); studyReplyTimer = null; }
+    clearStudyWrong();
+    studyGuessMode = false;
+    resetStudyGuessSession();
+    if (restoreEval && evalPausedByGuess) {
+      evalOn = true;
+      evalPausedByGuess = false;
+    } else if (!restoreEval) {
+      evalPausedByGuess = false;
+    }
+    if (el.studyGuessBtn) el.studyGuessBtn.setAttribute('aria-pressed', 'false');
+    if (el.studyStatus) el.studyStatus.textContent = '';
+  }
+
+  function zoneRangeLabel(zr, zc) {
+    const c0 = E.COL_LABELS[zc * 3];
+    const c1 = E.COL_LABELS[zc * 3 + 2];
+    const rLow = E.SIZE - (zr * 3 + 2);
+    const rHigh = E.SIZE - zr * 3;
+    return `${c0}${rLow}–${c1}${rHigh}`;
+  }
+
+  function formatGuessStatus(baseMsg) {
+    if (studyGuessTotal === 0 && studyGuessHints === 0) return baseMsg || '';
+    const pct = studyGuessTotal > 0 ? Math.round((studyGuessPureHits / studyGuessTotal) * 100) : 0;
+    const stats = t('studyGuessStats', {
+      hits: studyGuessPureHits,
+      total: studyGuessTotal,
+      pct,
+      hints: studyGuessHints
+    });
+    return baseMsg ? `${baseMsg} · ${stats}` : stats;
   }
 
   // Study Mode (Classics & Tsumego)
@@ -7117,11 +7453,11 @@ if (typeof module !== 'undefined' && module.exports) {
   function loadStudyItem(item) {
     cancelAI();
     stopStudyAutoPlay();
+    exitStudyGuessMode(true);
     leavePvpQuietly();
     studyItem = item;
     studyMoves = item.moves.map(c => E.parseCoord(c));
     studyIndex = 0;
-    studyGuessMode = false;
     studyReturnSnapshot = null;
     mode = 'study';
     state = Classics.buildInitialState(item, E);
@@ -7132,6 +7468,7 @@ if (typeof module !== 'undefined' && module.exports) {
 
   function stepStudy(target) {
     if (!studyItem) return;
+    resetStudyStepState();
     const clamped = Math.max(0, Math.min(studyMoves.length, target));
     state = Classics.buildInitialState(studyItem, E);
     for (let i = 0; i < clamped; i++) {
@@ -7153,14 +7490,22 @@ if (typeof module !== 'undefined' && module.exports) {
     startBtn.type = 'button';
     startBtn.className = 'move-chip' + (studyIndex === 0 ? ' active' : '');
     startBtn.textContent = t('studyStartChip');
+    startBtn.setAttribute('aria-label', t('moveZero'));
+    startBtn.title = t('moveZero');
     startBtn.onclick = () => { stopStudyAutoPlay(); stepStudy(0); };
     el.studyMoves.appendChild(startBtn);
 
+    const firstTurn = (studyItem.setup && studyItem.setup.turn === E.WHITE) ? E.WHITE : E.BLACK;
     for (let i = 0; i < studyMoves.length; i++) {
       const chip = document.createElement('button');
       chip.type = 'button';
       chip.className = 'move-chip' + (studyIndex === i + 1 ? ' active' : '');
-      chip.textContent = `${i + 1}.${E.formatCoord(studyMoves[i])}`;
+      const coord = E.formatCoord(studyMoves[i]);
+      const mvColor = i % 2 === 0 ? firstTurn : E.opponent(firstTurn);
+      chip.textContent = `${i + 1}.${coord}`;
+      const label = t('moveChipLabel', { n: i + 1, side: mvColor === E.BLACK ? t('black') : t('white'), coord });
+      chip.setAttribute('aria-label', label);
+      chip.title = label;
       chip.onclick = () => { stopStudyAutoPlay(); stepStudy(i + 1); };
       el.studyMoves.appendChild(chip);
     }
@@ -7199,6 +7544,7 @@ if (typeof module !== 'undefined' && module.exports) {
     leavePvpQuietly();
     cancelAI();
     stopStudyAutoPlay();
+    exitStudyGuessMode(true);
     pvpRoomCode = roomCode;
     pvpMyColor = role === 'host' ? E.BLACK : E.WHITE;
     assistRule = initAssist || 'off';
@@ -7488,7 +7834,7 @@ if (typeof module !== 'undefined' && module.exports) {
   });
 
   el.levelSelect.addEventListener('change', () => {
-    aiLevel = Number(el.levelSelect.value) || 3;
+    aiLevel = Number(el.levelSelect.value) || 2;
     savePrefs();
     renderAll();
   });
@@ -7587,6 +7933,7 @@ if (typeof module !== 'undefined' && module.exports) {
   el.backToStudyBtn.addEventListener('click', () => {
     if (!studyReturnSnapshot) return;
     cancelAI();
+    exitStudyGuessMode(true);
     studyItem = studyReturnSnapshot.item;
     studyMoves = studyReturnSnapshot.moves;
     studyIndex = studyReturnSnapshot.index;
@@ -7680,6 +8027,7 @@ if (typeof module !== 'undefined' && module.exports) {
     el.newGameDialog.close();
     cancelAI();
     stopStudyAutoPlay();
+    exitStudyGuessMode(true);
     leavePvpQuietly();
     defaultKomi = selectedNewKomi;
     savePrefs();
@@ -7709,6 +8057,7 @@ if (typeof module !== 'undefined' && module.exports) {
     el.modesDialog.close();
     leavePvpQuietly();
     stopStudyAutoPlay();
+    exitStudyGuessMode(true);
     mode = 'ai';
     renderAll();
     if (state.status === 'playing' && state.turn !== humanColor) triggerAI();
@@ -7819,18 +8168,69 @@ if (typeof module !== 'undefined' && module.exports) {
       }, 900);
     }
   });
-  el.studyEvalBtn.addEventListener('click', () => { evalOn = !evalOn; renderAll(); });
+  el.studyEvalBtn.addEventListener('click', () => {
+    if (mode === 'study' && studyGuessMode) return;
+    evalOn = !evalOn;
+    renderAll();
+  });
   el.studyGuessBtn.addEventListener('click', () => {
-    studyGuessMode = !studyGuessMode;
     if (!studyGuessMode) {
-      if (studyReplyTimer) { clearTimeout(studyReplyTimer); studyReplyTimer = null; }
-      clearStudyWrong();
+      stopStudyAutoPlay();
+      resetStudyGuessSession();
+      studyGuessMode = true;
+      if (evalOn) {
+        evalPausedByGuess = true;
+        evalOn = false;
+        cancelEval();
+        evalResults = [];
+      }
+      el.studyGuessBtn.setAttribute('aria-pressed', 'true');
+      el.studyStatus.textContent = formatGuessStatus(t('studyGuessReady'));
+      renderAll();
+    } else {
+      exitStudyGuessMode(true);
+      renderAll();
     }
-    el.studyGuessBtn.setAttribute('aria-pressed', String(studyGuessMode));
-    el.studyStatus.textContent = '';
+  });
+  el.studyHintBtn.addEventListener('click', () => {
+    if (mode !== 'study' || !studyGuessMode || !studyItem || studyReplyTimer) return;
+    if (studyIndex >= studyMoves.length) return;
+    const expectedIdx = studyMoves[studyIndex];
+    if (!studyStepAttempted) {
+      studyGuessTotal++;
+      studyStepAttempted = true;
+    }
+    studyStepHinted = true;
+    if (expectedIdx === E.PASS) {
+      if (studyHintStage === 0) {
+        studyHintStage = 2;
+        studyGuessHints++;
+      }
+      el.studyStatus.textContent = formatGuessStatus(t('studyHintPass'));
+      renderBoard();
+      return;
+    }
+    const tr = Math.floor(expectedIdx / E.SIZE);
+    const tc = expectedIdx % E.SIZE;
+    if (studyHintStage === 0) {
+      studyHintStage = 1;
+      studyGuessHints++;
+      const zr = Math.floor(tr / 3);
+      const zc = Math.floor(tc / 3);
+      const zoneName = t(`zone_${zr}_${zc}`);
+      const range = zoneRangeLabel(zr, zc);
+      el.studyStatus.textContent = formatGuessStatus(t('studyHintZone', { zone: zoneName, range }));
+      renderBoard();
+    } else if (studyHintStage === 1) {
+      studyHintStage = 2;
+      studyGuessHints++;
+      el.studyStatus.textContent = formatGuessStatus(t('studyHintExact', { coord: E.formatCoord(expectedIdx) }));
+      renderBoard();
+    }
   });
   el.studyTakeoverBtn.addEventListener('click', () => {
     stopStudyAutoPlay();
+    exitStudyGuessMode(true);
     studyReturnSnapshot = { item: studyItem, moves: studyMoves.slice(), index: studyIndex };
     humanColor = state.turn;
     mode = 'ai';
@@ -7840,6 +8240,7 @@ if (typeof module !== 'undefined' && module.exports) {
   el.studyListBtn.addEventListener('click', openStudyLibrary);
   el.studyExitBtn.addEventListener('click', () => {
     stopStudyAutoPlay();
+    exitStudyGuessMode(true);
     studyItem = null;
     mode = 'ai';
     state = E.createState({ komi: defaultKomi });
@@ -7859,6 +8260,7 @@ if (typeof module !== 'undefined' && module.exports) {
     }
     cancelAI();
     stopStudyAutoPlay();
+    exitStudyGuessMode(true);
     leavePvpQuietly();
     state = parsed.state;
     mode = 'ai';
@@ -7915,6 +8317,7 @@ if (typeof module !== 'undefined' && module.exports) {
     leavePvpQuietly();
     cancelAI();
     stopStudyAutoPlay();
+    exitStudyGuessMode(true);
     assistRule = el.pvpLocalAssistSelect.value;
     el.localAssistSelect.value = assistRule;
     mode = 'local';

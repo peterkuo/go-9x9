@@ -159,3 +159,32 @@ test('archive builder refuses networked, unlicensed or unsupported storage copie
   assert.throws(() => fixedHTML(html, version, ''));
   assert.throws(() => fixedHTML(html + 'localStorage.clear()', version, license));
 });
+
+test('R106 compliance: default Lv.2, honest engine claims, Go move wording, and labeled classic excerpts', () => {
+  const appSrc = read('app.js');
+  assert.match(appSrc, /let aiLevel = 2;/);
+  assert.match(appSrc, /level:\s*2,/);
+  assert.match(appSrc, /safeGet\(LEVEL_KEY,\s*'2'\)/);
+
+  const Classics = createRequire(import.meta.url)('../classics.js');
+  for (const item of Classics.ITEMS) {
+    if (item.category === 'classic') {
+      assert.equal(item.excerpt, true, `${item.id} should be flagged excerpt: true if midgame`);
+      assert.match(item.title.en, /\(Excerpt\)/);
+      assert.match(item.title['zh-TW'], /精彩片段/);
+      assert.match(item.title['zh-CN'], /精彩片段/);
+    }
+  }
+
+  for (const [code, dict] of Object.entries(messages)) {
+    for (const k of ['moveZero', 'moveCount', 'studyMoveProgress', 'moveChipLabel', 'studyHint', 'studyHintZone', 'studyHintExact', 'studyGuessStats']) {
+      assert.ok(dict[k]?.trim(), `${code} missing ${k}`);
+    }
+    assert.doesNotMatch(dict.level5 + ' ' + dict.level6, /高段|有段|유단자|大師|大师|マスター|마스터|\bMaster\b|\bELO\b/i, `${code} overstated rank in level label`);
+    assert.ok(dict.soloAiDesc && dict.evalExplain, `${code} missing honest engine description`);
+  }
+  assert.match(messages['zh-TW'].moveCount, /手/);
+  assert.match(messages['zh-CN'].moveCount, /手/);
+  assert.doesNotMatch(messages['zh-TW'].studyGuessDone, /正解步/);
+  assert.doesNotMatch(messages['zh-TW'].pvpUndoRequest, /一步/);
+});

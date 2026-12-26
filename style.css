@@ -346,7 +346,10 @@ select, button, input, textarea {
 .action-bar button:active:not(:disabled),
 .study-controls button:active:not(:disabled),
 .setup-actions button:active:not(:disabled) { transform: scale(0.97); }
-.action-bar button:disabled { opacity: 0.42; cursor: not-allowed; }
+.action-bar button:disabled,
+.study-controls button:disabled,
+.pill-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+.pill-btn[hidden] { display: none; }
 .action-bar button[aria-pressed="true"],
 .study-controls button[aria-pressed="true"],
 .pill-btn[aria-pressed="true"],

@@ -178,6 +178,7 @@
       </div>
       <div class="study-pills">
         <button id="studyGuessBtn" type="button" class="pill-btn" aria-pressed="false" data-text="studyGuessMode">Guess move</button>
+        <button id="studyHintBtn" type="button" class="pill-btn" hidden data-text="studyHint">💡 Hint</button>
         <button id="studyTakeoverBtn" type="button" class="pill-btn" data-text="studyTakeover">Play from here</button>
         <button id="studyShareBtn" type="button" class="pill-btn" data-text="studyShare">Share</button>
         <button id="studyListBtn" type="button" class="pill-btn" data-text="studyLibrary">Library</button>
@@ -268,7 +269,7 @@
     <div class="menu-stack">
       <button id="soloAiBtn" type="button" class="menu-item">
         <strong data-text="soloAiMode">Single-player vs AI</strong>
-        <span data-text="soloAiDesc">Play against the 6-level MCTS + RAVE 9×9 Go engine</span>
+        <span data-text="soloAiDesc">6-level pure-JS MCTS + RAVE engine (strength scales with playouts &amp; device speed)</span>
       </button>
       <button id="pvpModeBtn" type="button" class="menu-item">
         <strong data-text="pvpMode">Two-player match</strong>
@@ -276,7 +277,7 @@
       </button>
       <button id="studyLibraryBtn" type="button" class="menu-item">
         <strong data-text="studyMode">Classic games &amp; tsumego</strong>
-        <span data-text="studyDesc">Replay 9×9 master games, openings, life-and-death tsumego &amp; tesuji</span>
+        <span data-text="studyDesc">Replay curated 9×9 game excerpts, openings, life-and-death tsumego &amp; tesuji</span>
       </button>
       <button id="endgameBtn" type="button" class="menu-item">
         <strong data-text="endgameMode">Endgame / Tsumego setup</strong>

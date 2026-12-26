@@ -7,54 +7,57 @@ const GoClassics = (() => {
     {
       id: 'tengen-battle',
       category: 'classic',
+      excerpt: true,
       komi: 7.5,
       title: {
-        en: 'Tengen Opening Classic',
-        'zh-TW': '天元開局攻防名局',
-        'zh-CN': '天元开局攻防名局',
-        ja: '天元布石の攻防'
+        en: 'Tengen Opening Classic (Excerpt)',
+        'zh-TW': '天元開局攻防名局（精彩片段）',
+        'zh-CN': '天元开局攻防名局（精彩片段）',
+        ja: '天元布石の攻防（抜粋）'
       },
       note: {
-        en: 'Black opens at E5 (Tengen) to control the center; White counter-attacks along the 3rd and 4th lines.',
-        'zh-TW': '黑棋先占天元 E5 控制全局要衝，白棋以三線四線緊逼展開中腹攻防。',
-        'zh-CN': '黑棋先占天元 E5 控制全局要冲，白棋以三线四线紧逼展开中腹攻防。',
-        ja: '黒は天元E5に打ち、白は三線・四線から中央を争います。'
+        en: 'Midgame excerpt (36 moves): Black opens at E5 (Tengen) to control the center; White counter-attacks along the 3rd and 4th lines.',
+        'zh-TW': '中盤精彩片段（共 36 手）：黑棋先占天元 E5 控制全局要衝，白棋以三線四線緊逼展開中腹攻防。',
+        'zh-CN': '中盘精彩片段（共 36 手）：黑棋先占天元 E5 控制全局要冲，白棋以三线四线紧逼展开中腹攻防。',
+        ja: '中盤の攻防抜粋（36手）：黒は天元E5に打ち、白は三線・四線から中央を争います。'
       },
       moves: ['E5', 'C5', 'E7', 'G5', 'E3', 'C7', 'D6', 'C6', 'D7', 'D8', 'E8', 'B8', 'F6', 'G6', 'F5', 'G4', 'F4', 'G3', 'F3', 'C4', 'D4', 'D3', 'C3', 'B4', 'C2', 'B3', 'F2', 'G2', 'D5', 'C8', 'E9', 'D9', 'F7', 'G7', 'F8', 'G8']
     },
     {
       id: 'crosscut-9x9',
       category: 'classic',
+      excerpt: true,
       komi: 7.5,
       title: {
-        en: 'Center Crosscut Fight',
-        'zh-TW': '中腹扭十字激戰',
-        'zh-CN': '中腹扭十字激战',
-        ja: '中央ノビ切り戦い'
+        en: 'Center Crosscut Fight (Excerpt)',
+        'zh-TW': '中腹扭十字激戰（精彩片段）',
+        'zh-CN': '中腹扭十字激战（精彩片段）',
+        ja: '中央ノビ切り戦い（抜粋）'
       },
       note: {
-        en: 'A sharp 9x9 contact fight starting from E5-E6-D6-D5 crosscut, illustrating the proverb "extend from a crosscut".',
-        'zh-TW': '9路棋盤最經典的扭十字接觸戰，體現「扭十字長一方」的實戰要領。',
-        'zh-CN': '9路棋盘最经典的扭十字接触战，体现“扭十字长一方”的实战要领。',
-        ja: '「切り違い一方ノビよ」の格言を学ぶ9路接触戦。'
+        en: 'Midgame excerpt (28 moves): a sharp 9x9 contact fight starting from E5-E6-D6-D5 crosscut, illustrating "extend from a crosscut".',
+        'zh-TW': '中盤精彩片段（共 28 手）：9路棋盤最經典的扭十字接觸戰，體現「扭十字長一方」的實戰要領。',
+        'zh-CN': '中盘精彩片段（共 28 手）：9路棋盘最经典的扭十字接触战，体现“扭十字长一方”的实战要领。',
+        ja: '中盤の接触戦抜粋（28手）：「切り違い一方ノビよ」の格言を学ぶ9路接触戦。'
       },
       moves: ['E5', 'E6', 'D6', 'D5', 'E4', 'D4', 'E3', 'C5', 'F6', 'F7', 'G6', 'C3', 'D3', 'C4', 'G7', 'F5', 'G5', 'E7', 'F8', 'E8', 'G8', 'D7', 'C7', 'D8', 'C8', 'D2', 'E2', 'C2']
     },
     {
       id: 'komoku-territory',
       category: 'classic',
+      excerpt: true,
       komi: 7.5,
       title: {
-        en: 'Dual 3-4 Territory Balance',
-        'zh-TW': '雙小目實地平衡局',
-        'zh-CN': '双小目实地平衡局',
-        ja: '二連小目の実利バランス'
+        en: 'Dual 3-4 Territory Balance (Excerpt)',
+        'zh-TW': '雙小目實地平衡局（精彩片段）',
+        'zh-CN': '双小目实地平衡局（精彩片段）',
+        ja: '二連小目の実利バランス（抜粋）'
       },
       note: {
-        en: 'Both sides prioritize corner territory before clashing across the center.',
-        'zh-TW': '雙方先取角地再於中盤分斷定型，適合學習 9 路收官與貼目意識。',
-        'zh-CN': '双方先取角地再于中盘分断定型，适合学习9路收官与贴目意识。',
-        ja: '隅の実利を重視し、中盤のヨセとコミの感覚を養う一局。'
+        en: 'Midgame excerpt (30 moves): both sides prioritize corner territory before clashing across the center.',
+        'zh-TW': '中盤精彩片段（共 30 手）：雙方先取角地再於中盤分斷定型，適合學習 9 路攻防與貼目意識。',
+        'zh-CN': '中盘精彩片段（共 30 手）：双方先取角地再于中盘分断定型，适合学习9路攻防与贴目意识。',
+        ja: '中盤の戦型抜粋（30手）：隅の実利を重視し、中盤の攻防とコミの感覚を養う局面。'
       },
       moves: ['F4', 'D6', 'D4', 'F6', 'E5', 'G4', 'G5', 'F5', 'G3', 'F7', 'E7', 'E6', 'D7', 'C6', 'C7', 'B6', 'C5', 'C4', 'D5', 'B5', 'D3', 'C3', 'C2', 'B3', 'E3', 'H4', 'H5', 'H3', 'G6', 'F8']
     },

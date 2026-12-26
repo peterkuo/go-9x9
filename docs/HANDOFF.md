@@ -12,7 +12,7 @@
 - 核心模組：`engine.js`（規則與 SGF/文字編解碼）、`ai.js`（MCTS+RAVE+戰術護欄）、`classics.js`（12 題題庫）、`pvp.js`（PeerJS WebRTC P2P）、`qr.js`、`locales.js`（18 語系）、`app.js`、`style.css`。
 - **偏好儲存（`v002`）**：單一版本化 JSON 鍵 `go-9x9.prefs`（`schemaVersion: 1`，含語系、難度、貼目、評估強度），自動相容遷移舊鍵；損毀 JSON 或越界值安全降級不白屏。所有 `localStorage` 存取僅用 `getItem`/`setItem`/`removeItem` 並包 `try/catch`，相容 `history.mjs` 舊版儲存隔離。
 - **錯誤逃生出口**：監聽 `window` `error`/`unhandledrejection`，異常時顯示低調固定橫幅（重載／重設設定並重載／關閉提示），正常遊玩零干擾；重載使用 `history.go(0)` 以符合離線單檔規範。
-- **目前版本**：`v003`（依 `docs/REVIEW.md` 完成 Top 3 與關鍵 Bug 修繕；`v001`（`6a6e20b`）已封存至 `history/v001.html` 與 `history/index.json`）。
+- **目前版本**：`v004`（依 `R106` 共通規範完成五大項目全面體檢與修繕；`v001`（`6a6e20b`）已封存至 `history/v001.html` 與 `history/index.json`）。
 - **四層知識庫**：已升級至四層結構 [docs/KNOWLEDGE.md](KNOWLEDGE.md)。
 
 ## R2 規範升級與 UI 打磨（`v002`，對齊 `webapp-kit` `d6540e5`）
@@ -58,3 +58,11 @@
 - **P2P 同步、重連與同意制悔棋**：`pvp.js` 實作 `guestReconnectTimer` 指數退避自動重連；`spectate_init`／`sync` 補齊 `finished`（`score`／`resign`／`timeout`）終局同步；實作線上雙人同意制悔棋（`undo_req`／`undo_resp`）。
 - **體驗與防呆（含 R099）**：`ai.js` 新增 CSP 安全的時間切片非同步 `evaluateMovesAsync` 並於計算期間顯示「評估中…」消除主線凍結；詰棋「猜下一手」答對後 280ms 自動應手、答錯顯示 500ms 紅圈；擺殘局開局前攔截零氣死子並於循環切換鍵加上 `↻`；認輸與清空殘局盤面加入二次點擊防誤觸確認。
 - **驗證結果（`v003`）**：`node tools/offline.mjs` 重建離線單檔、`node --test tools/verify.mjs` **11/11 PASS**、`node tools/audit-go.mjs` **Gates 1–3 & 5 PASS**、`stability-lint.mjs` **0 error / 0 warn**、`stability-smoke.mjs` **5/5 gates PASS**。
+
+## R106 全面體檢與修繕紀錄（`v004`，2026-12-26）
+1. **猜招防洩題＋兩段式提示**：進入猜招自動暫停並隱藏 AI 評估建議圈與勝率、鎖定 `#studyEvalBtn`（退出猜招、從此接手或換局／切換模式自動恢復原評估狀態）；新增 `#studyHintBtn`（`💡 提示`）支援第 1 下標示固定 3×3 九宮格區域方向、第 2 下標示正解落點，使用提示另計次且純命中率不灌水。
+2. **經典名局庫完整性核對**：盤點 `classics.js` 共 12 題（皆 100% 合法）；3 局 `classic` 中盤攻防片段（`tengen-battle` 36 手、`crosscut-9x9` 28 手、`komoku-territory` 30 手）明確標註 `excerpt: true` 與「精彩片段／Excerpt／抜粋」及總手數說明，其餘 9 題定石／詰棋／手筋維持原樣。
+3. **棋譜編號與 18 語系圍棋慣例對齊**：`#statusMeta` 由 `#0` 改為在地化「`0 手`／`第 {n} 手`／`第 {cur} / {total} 手`」（全 18 語系補齊），`#moveLog` 與 `#studyMoves` 補上 `第 N 手：{黑/白} {座標}` 無障礙標籤；修正繁中「正解步→正解手」「悔棋一步→悔棋一手」並補齊簡中 13 筆缺漏翻譯。
+4. **引擎棋力宣稱誠實專業（18 語系＋`README.md`）**：移除 `高段／有段／유단자／大師／大师／Master` 等未換算段位／頭銜宣稱，改為 `熟練／強手／最強`（18 語系同步更新）；於 `soloAiDesc`、`evalExplain` 與 `README.md` 明述純 JS MCTS+RAVE 模擬次數（L4–L6 為 180/380/1,350）、時限（200/450/950 ms）與裝置效能變因，且無神經網路或 ELO/段位換算。
+5. **首次預設難度改為 Lv.2**：`app.js` 預設難度改為 `2`（保留 `localStorage` 已存選擇優先）。
+- **提交與發布**：`v004` 已完成本機提交並推送至 `origin/main`（GitHub Pages 自動部署，驗收全數通過）。

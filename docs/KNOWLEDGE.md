@@ -1,10 +1,10 @@
 # `go-9x9` 專案知識庫
 
-> 最後壓縮日期：2026-12-25
+> 最後壓縮日期：2026-12-26
 > 本檔為 `go-9x9` 專案專屬知識（純標準 Markdown、隨專案 Git 保存，換任何 AI 皆可無痛接手；壓縮後建議 ≤ 150 行）。完整規則見 `../webapp-kit/docs/KNOWLEDGE.md`。
 
 ## ⚠️ 待裁決衝突／待確認是否過時
-- 線上 P2P 雙人悔棋目前仍停用按鈕（`el.undoBtn.disabled = isOnline`），依 `TWO-PLAYER-GAME-SPEC.md` 憲法應支援「雙方同意後悔棋」，建議後續實機雙裝置 P2P 測試時補齊 `undo_req`/`undo_resp` 封包。
+- （無；線上 P2P 雙人同意制悔棋已於 `v003` 實作完成。）
 
 ## 🎯 第一層：願景、憲法與真人原話（神聖不可動區）
 
@@ -43,4 +43,5 @@
 - **同步腳本鉤子保留**：`app.js` 內的 `refreshEval`、`triggerAI`、`renderAll` 與 `window.__go9x9CanUpdate` 須保持原簽名，以免影響 `go-9x9-master/tools/sync-ui.mjs`。
 
 ## 📥 第四層：近期討論收件區（待壓縮）
-- `2026-12-25`｜R2 規範升級至 `v002`｜完成四層知識庫、版本化 `localStorage`、錯誤逃生出口、Design Tokens (`--line`/`--tap-min`)、WCAG AA 對比、`:focus-visible`、`prefers-reduced-motion`、OG tags、R053 分享、`?`／`Esc` 快捷鍵、SVG 榧木盤與碁石漸層質感打磨、`.github/workflows/verify.yml`＋`tools/smoke.mjs`、封存 `v001` 離線快照。本機 `origin` 遠端尚未建立（`remote_pending`）。
+- `2026-12-25`｜R2 規範升級至 `v002`｜完成四層知識庫、版本化 `localStorage`、錯誤逃生出口、Design Tokens、WCAG AA 對比、R053 分享、SVG 榧木盤與碁石質感打磨。
+- `2026-12-26`｜`v004` R106 體檢修繕｜實作猜招防洩題＋3×3 區域／落點兩段式提示（另計次不灌水純命中率）；標註 `classic` 3 局中盤為「精彩片段」；18 語系手數文案改為「手」並移除 `高段／大師／Master` 等宣稱改誠實引擎規格表述；預設難度調為新手友善 `Lv.2`（保留記住上次選擇）。注意：`.pill-btn` 設 `display: inline-flex` 時必須配 `.pill-btn[hidden] { display: none; }`，否則 `hidden` 屬性無法隱藏提示鈕。
