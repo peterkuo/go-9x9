@@ -12,8 +12,15 @@
 - 核心模組：`engine.js`（規則與 SGF/文字編解碼）、`ai.js`（MCTS+RAVE+戰術護欄）、`classics.js`（12 題題庫）、`pvp.js`（PeerJS WebRTC P2P）、`qr.js`、`locales.js`（18 語系）、`app.js`、`style.css`。
 - **偏好儲存（`v002`）**：單一版本化 JSON 鍵 `go-9x9.prefs`（`schemaVersion: 1`，含語系、難度、貼目、評估強度），自動相容遷移舊鍵；損毀 JSON 或越界值安全降級不白屏。所有 `localStorage` 存取僅用 `getItem`/`setItem`/`removeItem` 並包 `try/catch`，相容 `history.mjs` 舊版儲存隔離。
 - **錯誤逃生出口**：監聽 `window` `error`/`unhandledrejection`，異常時顯示低調固定橫幅（重載／重設設定並重載／關閉提示），正常遊玩零干擾；重載使用 `history.go(0)` 以符合離線單檔規範。
-- **目前版本**：`v004`（依 `R106` 共通規範完成五大項目全面體檢與修繕；`v001`（`6a6e20b`）已封存至 `history/v001.html` 與 `history/index.json`）。
+- **目前版本**：`v005`（Wave 2 對齊棋類 `v2` 憲法與 `R163` 護眼配色；`v001` 已封存至 `history/v001.html`）。
 - **四層知識庫**：已升級至四層結構 [docs/KNOWLEDGE.md](KNOWLEDGE.md)。
+
+## Wave 2 對齊紀錄（`v005`，2026-12-27）
+- 補齊全域 `[hidden] { display: none !important; }`（R105）、將 `#language` 移入 `#helpDialog` 頂端（R100）、補齊精確 `https://peterkuo.github.io/webApps/` 回主頁連結（置於 `<!-- web:install -->` 外，R110；同步於 `tools/verify.mjs` 與 `tools/history.mjs` 精確白名單排除）、`t(key)` 安全 fallback（R095）。
+- 手機直向（`≤859px`）改採 5 層 Flex 直列：頂列單行 `≤52px`、狀態列緊貼棋盤、`.board-stage { flex: 0 0 auto; }`、`#moveLog` 移至棋盤下方（`flex: 1 1 auto`）、`#playBar` 貼底鎖 `44px–56px`；修復 `mobile-vertical-overlap`（原 `.topbar=77px` / gap=`72px`）。
+- 新增 **R163 護眼背景與功能區配色**（6 組校準預設色票＋自訂 `<input type="color">`，WCAG 亮度推導 `--surface`/`--surface-2`/`--line`/`--ink`/`--accent` 等，持久化於 `go-9x9.prefs`），深色模式同步轉暗並微降棋盤亮度（`brightness(0.93)`）；補齊 18 語系翻譯。
+- 新增 `#evalBar` 細長勝率條（不擠移棋盤 `0px`）與 `?` 勝率依據說明；未改動 `engine.js` / `ai.js` / `pvp.js`。
+- 驗收：`offline.html`（`v005`）已重建、`verify.mjs` **12/12 PASS**、`stability-lint` **0 error / 0 warn**、`stability-smoke` **8/8 gates PASS**。
 
 ## R2 規範升級與 UI 打磨（`v002`，對齊 `webapp-kit` `d6540e5`）
 - **Design Tokens 與無障礙**：補齊 `--line`、`--tap-min: 44px`、全域 `:focus-visible`、主要互動控制項 ≥ `44×44px`、`@media (prefers-reduced-motion: reduce)`；修正 `--muted`（`#6e6a61` → `#59554d`，`6.01:1` on `--surface-2`）與棋盤座標（`#4a361a`，`6.43:1`）達 WCAG AA。
