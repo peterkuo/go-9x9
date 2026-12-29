@@ -94,10 +94,12 @@ async function runBrowserSmoke() {
         // R106 (3): Go move count format in #statusMeta
         const metaEn = await page.locator('#statusMeta').textContent();
         if (!/^Move 0$/.test((metaEn || '').trim())) failures.push(`[desktop] expected 'Move 0' in statusMeta, got '${metaEn}'`);
+        await page.click('#help');
         await page.locator('#language').selectOption('zh-TW');
         const metaTw = await page.locator('#statusMeta').textContent();
         if (!/^0 手$/.test((metaTw || '').trim())) failures.push(`[desktop] expected '0 手' in statusMeta, got '${metaTw}'`);
         await page.locator('#language').selectOption('en');
+        await page.click('#close');
 
         // R106 (1): Study Guess Mode anti-spoiler + 2-stage hints + non-inflated pure hit rate
         await page.locator('#menuBtn').click();
