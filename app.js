@@ -1332,7 +1332,7 @@
     if (!studyItem) return;
     el.studyTitle.textContent = studyItem.title[lang] || studyItem.title.en;
     const note = studyItem.note[lang] || studyItem.note.en;
-    el.studyNote.textContent = note;
+    el.studyNote.textContent = studyGuessMode && studyIndex < studyMoves.length ? '' : note;
     el.studyNote.hidden = !note;
 
     el.studyMoves.replaceChildren();
@@ -1350,7 +1350,7 @@
       const chip = document.createElement('button');
       chip.type = 'button';
       chip.className = 'move-chip' + (studyIndex === i + 1 ? ' active' : '');
-      const coord = E.formatCoord(studyMoves[i]);
+      const coord = studyGuessMode && i >= studyIndex ? '?' : E.formatCoord(studyMoves[i]);
       const mvColor = i % 2 === 0 ? firstTurn : E.opponent(firstTurn);
       chip.textContent = `${i + 1}.${coord}`;
       const label = t('moveChipLabel', { n: i + 1, side: mvColor === E.BLACK ? t('black') : t('white'), coord });

@@ -918,31 +918,61 @@ dialog::backdrop { background: rgba(25, 24, 20, 0.45); }
 }
 .error-close { margin-left: auto; }
 
-/* Desktop 2-column layout (aligned with xiangqi / gomoku) */
+/* Desktop 2-column R107 full-bleed board layout (aligned with xiangqi / chess) */
 @media (min-width: 860px) {
-  main {
-    grid-template-columns: minmax(420px, 560px) minmax(300px, 1fr);
-    grid-template-rows: auto auto auto minmax(0, 1fr);
-    column-gap: 20px;
-    row-gap: 10px;
-    align-items: start;
+  body {
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
   }
-  .topbar { grid-column: 1 / -1; }
+  main {
+    max-width: none;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    padding: 10px 14px;
+    grid-template-columns: minmax(0, 1fr) minmax(304px, 340px);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    column-gap: 16px;
+    row-gap: 8px;
+    align-items: stretch;
+  }
   .board-stage {
     grid-column: 1;
-    grid-row: 2 / 6;
+    grid-row: 1 / -1;
+    min-height: 0;
+    height: 100%;
+    width: 100%;
   }
+  .board-wrap {
+    width: auto;
+    height: 100%;
+    max-width: min(100%, calc(100dvh - 20px));
+    max-height: calc(100dvh - 20px);
+    aspect-ratio: 1 / 1;
+  }
+  .topbar {
+    grid-column: 2;
+    grid-row: 1;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+  .top-controls { width: 100%; }
+  #levelSelect { flex: 1 1 auto; min-width: 0; }
   .status-area { grid-column: 2; grid-row: 2; }
-  #playBar, #setupBar, #studyBar { grid-column: 2; grid-row: 3; }
   .move-log {
     grid-column: 2;
-    grid-row: 4;
+    grid-row: 3;
+    min-height: 0;
+    max-height: none;
+    height: 100%;
     flex-wrap: wrap;
     align-content: flex-start;
-    max-height: 290px;
     overflow-y: auto;
     overflow-x: hidden;
   }
+  #playBar, #setupBar, #studyBar { grid-column: 2; grid-row: 4; }
   #language { min-width: 118px; }
 }
 
@@ -1223,7 +1253,7 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.</pre></details>
-        <a href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="otherApps">Other apps</a>
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="otherApps">Other apps</a>
       </div>
     </footer>
   </dialog>
@@ -1472,7 +1502,7 @@ SOFTWARE.</pre></details>
     </div>
   </div>
 <script>
-const RELEASE = 'v005';
+const RELEASE = 'v006';
 </script>
 <script>
 'use strict';
@@ -11581,7 +11611,7 @@ if (typeof module !== 'undefined' && module.exports) {
     if (!studyItem) return;
     el.studyTitle.textContent = studyItem.title[lang] || studyItem.title.en;
     const note = studyItem.note[lang] || studyItem.note.en;
-    el.studyNote.textContent = note;
+    el.studyNote.textContent = studyGuessMode && studyIndex < studyMoves.length ? '' : note;
     el.studyNote.hidden = !note;
 
     el.studyMoves.replaceChildren();
@@ -11599,7 +11629,7 @@ if (typeof module !== 'undefined' && module.exports) {
       const chip = document.createElement('button');
       chip.type = 'button';
       chip.className = 'move-chip' + (studyIndex === i + 1 ? ' active' : '');
-      const coord = E.formatCoord(studyMoves[i]);
+      const coord = studyGuessMode && i >= studyIndex ? '?' : E.formatCoord(studyMoves[i]);
       const mvColor = i % 2 === 0 ? firstTurn : E.opponent(firstTurn);
       chip.textContent = `${i + 1}.${coord}`;
       const label = t('moveChipLabel', { n: i + 1, side: mvColor === E.BLACK ? t('black') : t('white'), coord });
